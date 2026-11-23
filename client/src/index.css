@@ -1,0 +1,447 @@
+/* DejaBug 디자인 토큰 (Rausch 디자인 시스템 기반: 화이트 캔버스 + 바이올렛 포인트) */
+:root {
+  --primary: #a078ff;
+  --primary-active: #8656f0;
+  --primary-disabled: #e6dcff;
+
+  --canvas: #ffffff;
+  --surface-soft: #f7f7f7;
+  --surface-strong: #f2f2f2;
+
+  --hairline: #dddddd;
+  --hairline-soft: #ebebeb;
+  --border-strong: #c1c1c1;
+
+  --ink: #222222;
+  --body-text: #3f3f3f;
+  --muted: #6a6a6a;
+  --muted-soft: #929292;
+  --on-primary: #ffffff;
+
+  --error-text: #c13515;
+  --error-text-hover: #b32505;
+  --scrim: #00000080;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-full: 9999px;
+
+  --shadow-float: rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px 0, rgba(0, 0, 0, 0.1) 0 4px 8px 0;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-base: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-section: 64px;
+
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, system-ui, Roboto, 'Helvetica Neue', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--canvas);
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--primary-active);
+  text-decoration: underline;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+/* 레이아웃 */
+.db-navbar {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--hairline);
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.db-navbar-left {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.db-navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+  color: var(--body-text);
+}
+.db-brand {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.db-nav-link {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.db-nav-link:hover {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.db-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 40px 24px 96px;
+}
+.db-container-narrow {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 40px 24px 96px;
+}
+
+.db-page-title {
+  margin: 0 0 4px;
+  font-size: 28px;
+  font-weight: 700;
+}
+.db-page-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* 버튼 */
+.db-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-sm);
+  border: none;
+  font-size: 15px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.db-btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.db-btn-primary:hover {
+  background: var(--primary-active);
+}
+.db-btn-outline {
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+}
+.db-btn-outline:hover {
+  border-color: var(--border-strong);
+}
+.db-btn-danger {
+  background: var(--canvas);
+  color: var(--error-text);
+  border: 1px solid var(--hairline);
+}
+.db-btn-danger:hover {
+  color: var(--error-text-hover);
+  border-color: var(--border-strong);
+}
+.db-btn-pill {
+  border-radius: var(--radius-full);
+}
+.db-btn-sm {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+/* 입력 */
+.db-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.db-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--body-text);
+}
+.db-input,
+.db-textarea {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline);
+  padding: 0 14px;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--canvas);
+  width: 100%;
+}
+.db-input {
+  height: 46px;
+}
+.db-textarea {
+  padding: 12px 14px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.db-input::placeholder,
+.db-textarea::placeholder {
+  color: var(--muted-soft);
+}
+.db-input:focus,
+.db-textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+.db-mono {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  background: var(--surface-soft);
+}
+.db-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--body-text);
+  width: fit-content;
+  cursor: pointer;
+}
+.db-checkbox-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+}
+
+/* 카드 / 뱃지 */
+.db-card {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  background: var(--canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.db-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 720px) {
+  .db-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.db-tag {
+  background: var(--surface-soft);
+  color: var(--body-text);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.db-tag-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.db-count-badge {
+  background: var(--primary-disabled);
+  color: var(--primary-active);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  display: inline-block;
+  align-self: flex-start;
+}
+.db-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.db-status-resolved {
+  color: var(--ink);
+}
+.db-status-open {
+  color: var(--muted-soft);
+}
+
+/* 검색 바 */
+.db-search-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.db-search-pill {
+  flex: 999 1 240px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 46px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  padding: 0 16px;
+  gap: 10px;
+  background: var(--canvas);
+}
+.db-search-pill input {
+  border: none;
+  outline: none;
+  font-size: 14px;
+  flex: 1;
+  color: var(--ink);
+  background: transparent;
+}
+.db-tag-pill {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  padding: 0 16px;
+  background: var(--canvas);
+}
+.db-tag-pill input {
+  border: none;
+  outline: none;
+  font-size: 14px;
+  width: 110px;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* 배너 / 안내 */
+.db-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--surface-soft);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--body-text);
+  line-height: 1.5;
+}
+.db-error-text {
+  color: var(--error-text);
+  font-size: 14px;
+}
+
+/* 로그인 */
+.db-auth-wrap {
+  width: 100%;
+  min-height: 100vh;
+  background: var(--surface-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 64px 24px;
+}
+.db-auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--canvas);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-float);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.db-auth-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--surface-soft);
+  border-radius: var(--radius-full);
+  padding: 4px;
+}
+.db-auth-tab {
+  flex: 1;
+  border: none;
+  cursor: pointer;
+  padding: 10px 0;
+  border-radius: var(--radius-full);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  background: transparent;
+  color: var(--muted);
+}
+.db-auth-tab.active {
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+/* 통계 바 */
+.db-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.db-bar-label {
+  width: 72px;
+  font-size: 13px;
+  color: var(--body-text);
+  flex-shrink: 0;
+}
+.db-bar-track {
+  flex: 1;
+  height: 10px;
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+.db-bar-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: var(--radius-full);
+}
+.db-bar-value {
+  font-size: 13px;
+  color: var(--muted);
+  width: 28px;
+  text-align: right;
+}
+.db-rank-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--surface-strong);
+  color: var(--body-text);
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.db-rank-badge.first {
+  background: var(--primary);
+  color: var(--on-primary);
+}

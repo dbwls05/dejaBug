@@ -1,0 +1,127 @@
+// 게스트(로그인 안 한) 모드에서 기록을 완전히 만들고 보고 수정·삭제하는 저장소.
+// 서버 대신 이 브라우저의 localStorage 에 저장한다. 나중에 로그인하면 syncGuestRecordsToServer 로 전부 계정에 옮긴다.
+const KEY = 'dejabug_guest_records'
+
+function readAll() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY))
+    return Array.isArray(raw) ? raw : []
+  } catch {
+    return []
+  }
+}
+
+function writeAll(records) {
+  localStorage.setItem(KEY, JSON.stringify(records))
+}
+
+function makeId() {
+  return `guest-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+}
+
+// 서버 기록의 record_id 는 숫자라서, "guest-" 로 시작하면 게스트 기록으로 구분한다
+export function isGuestId(id) {
+  return typeof id === 'string' && id.startsWith('guest-')
+}
+
+export function listGuestRecords({ q, tag } = {}) {
+  let records = readAll()
+  if (q) {
+    const needle = q.toLowerCase()
+    records = records.filter((r) =>
+      [r.title, r.error_message, r.cause, r.solution].some((v) => (v || '').toLowerCase().includes(needle))
+    )
+  }
+  if (tag) {
+    records = records.filter((r) => r.tags.includes(tag))
+  }
+  return records
+    .map((r) => ({ ...r, encounter_count: r.encounters.length }))
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+}
+
+export function getGuestRecord(id) {
+  const record = readAll().find((r) => r.record_id === id)
+  if (!record) throw new Error('게스트 기록을 찾을 수 없습니다.')
+  return record
+}
+
+export function createGuestRecord(body) {
+  const records = readAll()
+  const record = {
+    record_id: makeId(),
+    title: body.title,
+    error_message: body.error_message || '',
+    cause: body.cause || '',
+    solution: body.solution || '',
+    is_resolved: !!body.is_resolved,
+    tags: body.tags || [],
+    encounters: [],
+    created_at: new Date().toISOString(),
+  }
+  records.push(record)
+  writeAll(records)
+  return record
+}
+
+export function updateGuestRecord(id, body) {
+  const records = readAll()
+  const idx = records.findIndex((r) => r.record_id === id)
+  if (idx === -1) throw new Error('게스트 기록을 찾을 수 없습니다.')
+  records[idx] = {
+    ...records[idx],
+    title: body.title,
+    error_message: body.error_message || '',
+    cause: body.cause || '',
+    solution: body.solution || '',
+    is_resolved: !!body.is_resolved,
+    tags: body.tags || [],
+  }
+  writeAll(records)
+  return records[idx]
+}
+
+export function deleteGuestRecord(id) {
+  writeAll(readAll().filter((r) => r.record_id !== id))
+}
+
+export function addGuestEncounter(id) {
+  const records = readAll()
+  const record = records.find((r) => r.record_id === id)
+  if (!record) throw new Error('게스트 기록을 찾을 수 없습니다.')
+  record.encounters.unshift({ encounter_id: `enc-${Date.now()}`, encountered_at: new Date().toISOString() })
+  writeAll(records)
+  return record
+}
+
+export function countGuestRecords() {
+  return readAll().length
+}
+
+export function hasGuestRecords() {
+  return countGuestRecords() > 0
+}
+
+// 로그인/회원가입 직후 호출: 게스트로 만든 기록을 전부 서버(내 계정)로 옮기고 로컬 저장소는 비운다.
+// request 는 api/client.js 의 request 함수를 그대로 받는다 (토큰이 이미 저장된 뒤에 호출해야 한다).
+export async function syncGuestRecordsToServer(request) {
+  const records = readAll()
+  for (const r of records) {
+    const saved = await request('/records', {
+      method: 'POST',
+      body: {
+        title: r.title,
+        error_message: r.error_message,
+        cause: r.cause,
+        solution: r.solution,
+        is_resolved: r.is_resolved,
+        tags: r.tags,
+      },
+    })
+    for (const _ of r.encounters) {
+      await request(`/records/${saved.record_id}/encounters`, { method: 'POST', body: {} })
+    }
+  }
+  writeAll([])
+  return records.length
+}

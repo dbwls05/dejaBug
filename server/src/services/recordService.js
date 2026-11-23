@@ -1,0 +1,115 @@
+// 에러 기록(+태그, 다시 만남)의 SQL 을 모아 둔 파일. 모든 쿼리는 user_id 로 본인 것만 다룬다.
+import { pool } from '../db/pool.js';
+import { httpError } from '../middleware/errorHandler.js';
+
+// 목록 + 검색. q: 키워드, tag: 태그 이름
+export async function listRecords(userId, { q, tag }) {
+  const where = ['r.user_id = ?'];
+  const params = [userId];
+
+  if (q) {
+    where.push('(r.title LIKE ? OR r.error_message LIKE ? OR r.cause LIKE ? OR r.solution LIKE ?)');
+    params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
+  }
+  if (tag) {
+    where.push(`EXISTS (
+      SELECT 1 FROM record_tags rt2 JOIN tags t2 ON t2.tag_id = rt2.tag_id
+      WHERE rt2.record_id = r.record_id AND t2.name = ?)`);
+    params.push(tag);
+  }
+
+  const [rows] = await pool.query(
+    `SELECT r.record_id, r.title, r.is_resolved, r.created_at,
+            (SELECT COUNT(*) FROM encounters e WHERE e.record_id = r.record_id) AS encounter_count,
+            GROUP_CONCAT(t.name) AS tags
+       FROM records r
+       LEFT JOIN record_tags rt ON rt.record_id = r.record_id
+       LEFT JOIN tags t ON t.tag_id = rt.tag_id
+      WHERE ${where.join(' AND ')}
+      GROUP BY r.record_id
+      ORDER BY r.created_at DESC`,
+    params
+  );
+  return rows.map((r) => ({ ...r, tags: r.tags ? r.tags.split(',') : [] }));
+}
+
+export async function getRecord(userId, recordId) {
+  const [rows] = await pool.query('SELECT * FROM records WHERE record_id = ? AND user_id = ?', [recordId, userId]);
+  if (rows.length === 0) throw httpError(404, '기록을 찾을 수 없습니다.');
+
+  const [tags] = await pool.query(
+    `SELECT t.name FROM record_tags rt JOIN tags t ON t.tag_id = rt.tag_id
+      WHERE rt.record_id = ? ORDER BY t.name`,
+    [recordId]
+  );
+  const [encounters] = await pool.query(
+    'SELECT encounter_id, encountered_at, memo FROM encounters WHERE record_id = ? ORDER BY encountered_at DESC',
+    [recordId]
+  );
+  return { ...rows[0], tags: tags.map((t) => t.name), encounters };
+}
+
+// 태그 이름 목록을 기록에 연결한다. 없는 태그는 새로 만든다. (트랜잭션 안에서 호출)
+async function saveTags(conn, userId, recordId, tagNames) {
+  await conn.query('DELETE FROM record_tags WHERE record_id = ?', [recordId]);
+  const names = [...new Set((tagNames || []).map((n) => n.trim()).filter(Boolean))];
+  for (const name of names) {
+    await conn.query('INSERT IGNORE INTO tags (user_id, name) VALUES (?, ?)', [userId, name]);
+    const [[tag]] = await conn.query('SELECT tag_id FROM tags WHERE user_id = ? AND name = ?', [userId, name]);
+    await conn.query('INSERT INTO record_tags (record_id, tag_id) VALUES (?, ?)', [recordId, tag.tag_id]);
+  }
+}
+
+// 기록 저장과 태그 저장은 한 묶음이어야 하므로 트랜잭션을 쓴다 (중간에 실패하면 전부 취소)
+async function withTransaction(work) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const result = await work(conn);
+    await conn.commit();
+    return result;
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
+export function createRecord(userId, body) {
+  if (!body.title) throw httpError(400, '제목을 입력하세요.');
+  return withTransaction(async (conn) => {
+    const [result] = await conn.query(
+      `INSERT INTO records (user_id, title, error_message, cause, solution, is_resolved)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [userId, body.title, body.error_message, body.cause, body.solution, !!body.is_resolved]
+    );
+    await saveTags(conn, userId, result.insertId, body.tags);
+    return { record_id: result.insertId };
+  });
+}
+
+export function updateRecord(userId, recordId, body) {
+  if (!body.title) throw httpError(400, '제목을 입력하세요.');
+  return withTransaction(async (conn) => {
+    const [result] = await conn.query(
+      `UPDATE records SET title = ?, error_message = ?, cause = ?, solution = ?, is_resolved = ?
+        WHERE record_id = ? AND user_id = ?`,
+      [body.title, body.error_message, body.cause, body.solution, !!body.is_resolved, recordId, userId]
+    );
+    if (result.affectedRows === 0) throw httpError(404, '기록을 찾을 수 없습니다.');
+    await saveTags(conn, userId, recordId, body.tags);
+    return { record_id: Number(recordId) };
+  });
+}
+
+export async function deleteRecord(userId, recordId) {
+  const [result] = await pool.query('DELETE FROM records WHERE record_id = ? AND user_id = ?', [recordId, userId]);
+  if (result.affectedRows === 0) throw httpError(404, '기록을 찾을 수 없습니다.');
+}
+
+// "또 만났다" 한 번 기록
+export async function addEncounter(userId, recordId, memo) {
+  await getRecord(userId, recordId); // 본인 기록인지 확인 (아니면 404)
+  await pool.query('INSERT INTO encounters (record_id, memo) VALUES (?, ?)', [recordId, memo || null]);
+}
