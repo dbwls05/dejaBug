@@ -1,6 +1,5 @@
 // 서버 API 를 부르는 fetch 래퍼. 모든 API 호출은 이 파일의 request 를 거친다.
-// API 주소는 client/.env 의 VITE_API_URL 에서 읽는다. (예: http://localhost:3000/api)
-const API_URL = import.meta.env.VITE_API_URL
+import { API_URL } from './config.js'
 
 export async function request(path, { method = 'GET', body } = {}) {
   const token = localStorage.getItem('token')

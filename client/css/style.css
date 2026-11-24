@@ -65,6 +65,11 @@ textarea {
   font-family: inherit;
 }
 
+/* display:flex 를 쓰는 요소에도 hidden 속성이 항상 먹히도록 강제한다 */
+[hidden] {
+  display: none !important;
+}
+
 /* 레이아웃 */
 .db-navbar {
   height: 64px;

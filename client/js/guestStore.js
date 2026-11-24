@@ -103,7 +103,7 @@ export function hasGuestRecords() {
 }
 
 // 로그인/회원가입 직후 호출: 게스트로 만든 기록을 전부 서버(내 계정)로 옮기고 로컬 저장소는 비운다.
-// request 는 api/client.js 의 request 함수를 그대로 받는다 (토큰이 이미 저장된 뒤에 호출해야 한다).
+// request 는 api.js 의 request 함수를 그대로 받는다 (토큰이 이미 저장된 뒤에 호출해야 한다).
 export async function syncGuestRecordsToServer(request) {
   const records = readAll()
   for (const r of records) {
