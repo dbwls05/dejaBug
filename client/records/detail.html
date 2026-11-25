@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <title>DejaBug - 기록 상세</title>
+  </head>
+  <body>
+    <div id="navbar"></div>
+
+    <p id="loading-text" class="db-page-subtitle" style="padding: 24px;">불러오는 중...</p>
+    <p id="error-text" class="db-error-text" style="padding: 24px;" hidden></p>
+
+    <div id="detail-content" class="db-container-narrow" style="display: flex; flex-direction: column; gap: 28px;" hidden>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <a href="../index.html" style="font-size: 13px; color: var(--muted);">← 목록으로</a>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <h1 id="record-title" style="margin: 0; font-size: 22px; font-weight: 500;"></h1>
+          <span id="record-status" class="db-status"></span>
+        </div>
+        <span id="project-label" class="db-page-subtitle" hidden></span>
+        <div id="tag-row" class="db-tag-row"></div>
+        <div id="guest-notice" class="db-notice" hidden>
+          게스트 기록입니다. 이 브라우저에만 저장돼 있어요. <a href="../login.html">로그인</a>하면 계정으로 옮길 수 있어요.
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 600;">에러 메시지</h2>
+        <pre id="error-message-text" class="db-mono" style="margin: 0; border-radius: 8px; padding: 16px; font-size: 14px; color: var(--error-text); white-space: pre-wrap; line-height: 1.5;"></pre>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 600;">원인</h2>
+        <p id="cause-text" style="margin: 0; font-size: 16px; color: var(--body-text); line-height: 1.6;"></p>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 600;">해결 방법</h2>
+        <p id="solution-text" style="margin: 0; font-size: 16px; color: var(--body-text); line-height: 1.6;"></p>
+      </div>
+
+      <div style="height: 1px; background: var(--hairline-soft);"></div>
+
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <h2 id="encounter-heading" style="margin: 0; font-size: 16px; font-weight: 600;"></h2>
+          <button type="button" id="encounter-btn" class="db-btn db-btn-primary db-btn-pill db-btn-sm">또 만났다!</button>
+        </div>
+        <ul id="encounter-list" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px;"></ul>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <a id="edit-link" href="#" class="db-btn db-btn-outline db-btn-sm">수정</a>
+        <button type="button" id="delete-btn" class="db-btn db-btn-danger db-btn-sm">삭제</button>
+      </div>
+    </div>
+
+    <script type="module" src="../js/record-detail.js"></script>
+  </body>
+</html>

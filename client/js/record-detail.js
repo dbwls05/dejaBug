@@ -1,0 +1,135 @@
+// 기록 상세 화면: 내용 보기, "또 만났다" 기록, 수정·삭제.
+// id 가 "guest-..." 면 게스트 기록(이 브라우저에만 저장)이고, 숫자면 서버(계정)에 있는 기록이다.
+import { request } from './api.js'
+import { getToken } from './auth.js'
+import { isGuestId, getGuestRecord, addGuestEncounter, deleteGuestRecord } from './guestStore.js'
+import { renderNavbar } from './navbar.js'
+
+renderNavbar()
+
+const id = new URLSearchParams(window.location.search).get('id')
+const guest = isGuestId(id)
+
+const loadingText = document.getElementById('loading-text')
+const errorText = document.getElementById('error-text')
+const detailContent = document.getElementById('detail-content')
+
+const RESOLVED_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="var(--success)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>'
+const OPEN_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" stroke="var(--warning)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>'
+
+function showError(message) {
+  loadingText.hidden = true
+  detailContent.hidden = true
+  errorText.hidden = false
+  errorText.textContent = message
+}
+
+function render(record) {
+  loadingText.hidden = true
+  errorText.hidden = true
+  detailContent.hidden = false
+
+  document.getElementById('record-title').textContent = record.title
+
+  const statusEl = document.getElementById('record-status')
+  statusEl.className = `db-status ${record.is_resolved ? 'db-status-resolved' : 'db-status-open'}`
+  statusEl.innerHTML = `${record.is_resolved ? RESOLVED_ICON : OPEN_ICON} ${record.is_resolved ? '해결됨' : '미해결'}`
+
+  const projectLabel = document.getElementById('project-label')
+  projectLabel.hidden = !record.project_name
+  projectLabel.textContent = record.project_name ? `📁 ${record.project_name}` : ''
+
+  const tagRow = document.getElementById('tag-row')
+  tagRow.innerHTML = ''
+  if (record.tags.length === 0) {
+    const span = document.createElement('span')
+    span.className = 'db-page-subtitle'
+    span.textContent = '태그 없음'
+    tagRow.append(span)
+  } else {
+    for (const t of record.tags) {
+      const span = document.createElement('span')
+      span.className = 'db-tag'
+      span.style.cursor = 'default'
+      span.textContent = `#${t}`
+      tagRow.append(span)
+    }
+  }
+
+  document.getElementById('guest-notice').hidden = !guest
+
+  document.getElementById('error-message-text').textContent = record.error_message
+  document.getElementById('cause-text').textContent = record.cause
+  document.getElementById('solution-text').textContent = record.solution
+
+  document.getElementById('encounter-heading').textContent = `다시 만난 횟수: ${record.encounters.length}회`
+
+  const list = document.getElementById('encounter-list')
+  list.innerHTML = ''
+  for (const e of record.encounters) {
+    const li = document.createElement('li')
+    li.style.fontSize = '14px'
+    li.style.color = 'var(--muted)'
+    li.textContent = new Date(e.encountered_at).toLocaleString()
+    list.append(li)
+  }
+
+  document.getElementById('edit-link').href = `edit.html?id=${id}`
+}
+
+async function load() {
+  if (guest) {
+    try {
+      render(getGuestRecord(id))
+    } catch (err) {
+      showError(err.message)
+    }
+    return
+  }
+  // 서버에 있는 기록인데 로그인이 안 돼 있으면 볼 수 없다
+  if (!getToken()) {
+    window.location.href = '../login.html'
+    return
+  }
+  try {
+    render(await request(`/records/${id}`))
+  } catch (err) {
+    showError(err.message)
+  }
+}
+
+document.getElementById('encounter-btn').addEventListener('click', async () => {
+  if (guest) {
+    try {
+      render(addGuestEncounter(id))
+    } catch (err) {
+      showError(err.message)
+    }
+    return
+  }
+  try {
+    await request(`/records/${id}/encounters`, { method: 'POST', body: {} })
+    await load() // 횟수를 다시 불러와 화면을 갱신한다
+  } catch (err) {
+    showError(err.message)
+  }
+})
+
+document.getElementById('delete-btn').addEventListener('click', async () => {
+  if (!confirm('정말 삭제할까요?')) return
+  if (guest) {
+    deleteGuestRecord(id)
+    window.location.href = '../index.html'
+    return
+  }
+  try {
+    await request(`/records/${id}`, { method: 'DELETE' })
+    window.location.href = '../index.html'
+  } catch (err) {
+    showError(err.message)
+  }
+})
+
+load()
