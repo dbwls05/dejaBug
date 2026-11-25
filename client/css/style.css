@@ -316,6 +316,11 @@ textarea {
   border: none;
   cursor: pointer;
 }
+/* 기술 스택 칩은 태그와 구분되도록 보라색 포인트를 준다 */
+.db-tag-tech {
+  background: var(--primary-disabled);
+  color: var(--primary-active);
+}
 .db-tag-row {
   display: flex;
   gap: 6px;

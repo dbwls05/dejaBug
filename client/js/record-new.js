@@ -52,6 +52,11 @@ form.addEventListener('submit', async (e) => {
       .value.split(',')
       .map((t) => t.trim())
       .filter(Boolean),
+    tech_stacks: document
+      .getElementById('tech_stacks')
+      .value.split(',')
+      .map((t) => t.trim())
+      .filter(Boolean),
   }
 
   try {

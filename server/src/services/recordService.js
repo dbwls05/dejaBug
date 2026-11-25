@@ -2,8 +2,8 @@
 import { pool } from '../db/pool.js';
 import { httpError } from '../middleware/errorHandler.js';
 
-// 목록 + 검색. q: 키워드, tag: 태그 이름, resolved: 'true' | 'false' (해결 여부 필터)
-export async function listRecords(userId, { q, tag, resolved }) {
+// 목록 + 검색. q: 키워드, tag: 태그 이름, tech: 기술 스택 이름, resolved: 'true' | 'false' (해결 여부 필터)
+export async function listRecords(userId, { q, tag, tech, resolved }) {
   const where = ['r.user_id = ?'];
   const params = [userId];
 
@@ -17,6 +17,12 @@ export async function listRecords(userId, { q, tag, resolved }) {
       WHERE rt2.record_id = r.record_id AND t2.name = ?)`);
     params.push(tag);
   }
+  if (tech) {
+    where.push(`EXISTS (
+      SELECT 1 FROM record_tech_stacks rts2 JOIN tech_stacks ts2 ON ts2.tech_stack_id = rts2.tech_stack_id
+      WHERE rts2.record_id = r.record_id AND ts2.name = ?)`);
+    params.push(tech);
+  }
   if (resolved === 'true' || resolved === 'false') {
     where.push('r.is_resolved = ?');
     params.push(resolved === 'true');
@@ -25,17 +31,19 @@ export async function listRecords(userId, { q, tag, resolved }) {
   const [rows] = await pool.query(
     `SELECT r.record_id, r.title, r.is_resolved, r.created_at, r.project_id, p.name AS project_name,
             (SELECT COUNT(*) FROM encounters e WHERE e.record_id = r.record_id) AS encounter_count,
-            GROUP_CONCAT(t.name) AS tags
+            (SELECT GROUP_CONCAT(t.name) FROM record_tags rt JOIN tags t ON t.tag_id = rt.tag_id WHERE rt.record_id = r.record_id) AS tags,
+            (SELECT GROUP_CONCAT(ts.name) FROM record_tech_stacks rts JOIN tech_stacks ts ON ts.tech_stack_id = rts.tech_stack_id WHERE rts.record_id = r.record_id) AS tech_stacks
        FROM records r
        LEFT JOIN projects p ON p.project_id = r.project_id
-       LEFT JOIN record_tags rt ON rt.record_id = r.record_id
-       LEFT JOIN tags t ON t.tag_id = rt.tag_id
       WHERE ${where.join(' AND ')}
-      GROUP BY r.record_id
       ORDER BY r.created_at DESC`,
     params
   );
-  return rows.map((r) => ({ ...r, tags: r.tags ? r.tags.split(',') : [] }));
+  return rows.map((r) => ({
+    ...r,
+    tags: r.tags ? r.tags.split(',') : [],
+    tech_stacks: r.tech_stacks ? r.tech_stacks.split(',') : [],
+  }));
 }
 
 export async function getRecord(userId, recordId) {
@@ -52,11 +60,16 @@ export async function getRecord(userId, recordId) {
       WHERE rt.record_id = ? ORDER BY t.name`,
     [recordId]
   );
+  const [techStacks] = await pool.query(
+    `SELECT ts.name FROM record_tech_stacks rts JOIN tech_stacks ts ON ts.tech_stack_id = rts.tech_stack_id
+      WHERE rts.record_id = ? ORDER BY ts.name`,
+    [recordId]
+  );
   const [encounters] = await pool.query(
     'SELECT encounter_id, encountered_at, memo FROM encounters WHERE record_id = ? ORDER BY encountered_at DESC',
     [recordId]
   );
-  return { ...rows[0], tags: tags.map((t) => t.name), encounters };
+  return { ...rows[0], tags: tags.map((t) => t.name), tech_stacks: techStacks.map((t) => t.name), encounters };
 }
 
 // 태그 이름 목록을 기록에 연결한다. 없는 태그는 새로 만든다. (트랜잭션 안에서 호출)
@@ -67,6 +80,17 @@ async function saveTags(conn, userId, recordId, tagNames) {
     await conn.query('INSERT IGNORE INTO tags (user_id, name) VALUES (?, ?)', [userId, name]);
     const [[tag]] = await conn.query('SELECT tag_id FROM tags WHERE user_id = ? AND name = ?', [userId, name]);
     await conn.query('INSERT INTO record_tags (record_id, tag_id) VALUES (?, ?)', [recordId, tag.tag_id]);
+  }
+}
+
+// 기술 스택 이름 목록을 기록에 연결한다. 없는 기술 스택은 새로 만든다. (트랜잭션 안에서 호출)
+async function saveTechStacks(conn, userId, recordId, techNames) {
+  await conn.query('DELETE FROM record_tech_stacks WHERE record_id = ?', [recordId]);
+  const names = [...new Set((techNames || []).map((n) => n.trim()).filter(Boolean))];
+  for (const name of names) {
+    await conn.query('INSERT IGNORE INTO tech_stacks (user_id, name) VALUES (?, ?)', [userId, name]);
+    const [[tech]] = await conn.query('SELECT tech_stack_id FROM tech_stacks WHERE user_id = ? AND name = ?', [userId, name]);
+    await conn.query('INSERT INTO record_tech_stacks (record_id, tech_stack_id) VALUES (?, ?)', [recordId, tech.tech_stack_id]);
   }
 }
 
@@ -104,6 +128,7 @@ export function createRecord(userId, body) {
       [userId, projectId, body.title, body.error_message, body.cause, body.solution, body.code_snippet, body.reference_link, !!body.is_resolved]
     );
     await saveTags(conn, userId, result.insertId, body.tags);
+    await saveTechStacks(conn, userId, result.insertId, body.tech_stacks);
     return { record_id: result.insertId };
   });
 }
@@ -119,6 +144,7 @@ export function updateRecord(userId, recordId, body) {
     );
     if (result.affectedRows === 0) throw httpError(404, '기록을 찾을 수 없습니다.');
     await saveTags(conn, userId, recordId, body.tags);
+    await saveTechStacks(conn, userId, recordId, body.tech_stacks);
     return { record_id: Number(recordId) };
   });
 }

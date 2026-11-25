@@ -41,6 +41,16 @@ function render(record) {
   projectLabel.hidden = !record.project_name
   projectLabel.textContent = record.project_name ? `📁 ${record.project_name}` : ''
 
+  const techStackRow = document.getElementById('tech-stack-row')
+  techStackRow.innerHTML = ''
+  for (const t of record.tech_stacks) {
+    const span = document.createElement('span')
+    span.className = 'db-tag db-tag-tech'
+    span.style.cursor = 'default'
+    span.textContent = t
+    techStackRow.append(span)
+  }
+
   const tagRow = document.getElementById('tag-row')
   tagRow.innerHTML = ''
   if (record.tags.length === 0) {

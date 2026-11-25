@@ -70,6 +70,24 @@ CREATE TABLE IF NOT EXISTS record_tags (
   FOREIGN KEY (tag_id)    REFERENCES tags(tag_id)       ON DELETE CASCADE
 );
 
+-- 기술 스택 (사용자별). 태그와 별도로 관리해서 "어떤 기술에서 에러가 많이 나는지" 를 따로 집계할 수 있다
+CREATE TABLE IF NOT EXISTS tech_stacks (
+  tech_stack_id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id       INT NOT NULL,
+  name          VARCHAR(50) NOT NULL,
+  UNIQUE (user_id, name),
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- 기록 <-> 기술 스택 다대다 연결
+CREATE TABLE IF NOT EXISTS record_tech_stacks (
+  record_id     INT NOT NULL,
+  tech_stack_id INT NOT NULL,
+  PRIMARY KEY (record_id, tech_stack_id),
+  FOREIGN KEY (record_id)     REFERENCES records(record_id)         ON DELETE CASCADE,
+  FOREIGN KEY (tech_stack_id) REFERENCES tech_stacks(tech_stack_id) ON DELETE CASCADE
+);
+
 -- "다시 만났다" 기록. 횟수는 컬럼으로 저장하지 않고 COUNT 로 구한다 (계산 값 중복 저장 방지)
 CREATE TABLE IF NOT EXISTS encounters (
   encounter_id   INT AUTO_INCREMENT PRIMARY KEY,

@@ -58,7 +58,7 @@ function withProjectName(record, projects) {
   return { ...record, project_name: project ? project.name : null }
 }
 
-export function listGuestRecords({ q, tag, resolved } = {}) {
+export function listGuestRecords({ q, tag, tech, resolved } = {}) {
   let records = readAll()
   if (q) {
     const needle = q.toLowerCase()
@@ -69,19 +69,22 @@ export function listGuestRecords({ q, tag, resolved } = {}) {
   if (tag) {
     records = records.filter((r) => r.tags.includes(tag))
   }
+  if (tech) {
+    records = records.filter((r) => (r.tech_stacks || []).includes(tech))
+  }
   if (resolved === 'true' || resolved === 'false') {
     records = records.filter((r) => r.is_resolved === (resolved === 'true'))
   }
   const projects = readProjects()
   return records
-    .map((r) => withProjectName({ ...r, encounter_count: r.encounters.length }, projects))
+    .map((r) => withProjectName({ ...r, tech_stacks: r.tech_stacks || [], encounter_count: r.encounters.length }, projects))
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
 }
 
 export function getGuestRecord(id) {
   const record = readAll().find((r) => r.record_id === id)
   if (!record) throw new Error('게스트 기록을 찾을 수 없습니다.')
-  return withProjectName(record, readProjects())
+  return withProjectName({ ...record, tech_stacks: record.tech_stacks || [] }, readProjects())
 }
 
 export function createGuestRecord(body) {
@@ -97,6 +100,7 @@ export function createGuestRecord(body) {
     reference_link: body.reference_link || '',
     is_resolved: !!body.is_resolved,
     tags: body.tags || [],
+    tech_stacks: body.tech_stacks || [],
     encounters: [],
     created_at: new Date().toISOString(),
   }
@@ -120,6 +124,7 @@ export function updateGuestRecord(id, body) {
     reference_link: body.reference_link || '',
     is_resolved: !!body.is_resolved,
     tags: body.tags || [],
+    tech_stacks: body.tech_stacks || [],
   }
   writeAll(records)
   return records[idx]
@@ -135,7 +140,7 @@ export function addGuestEncounter(id) {
   if (!record) throw new Error('게스트 기록을 찾을 수 없습니다.')
   record.encounters.unshift({ encounter_id: `enc-${Date.now()}`, encountered_at: new Date().toISOString() })
   writeAll(records)
-  return withProjectName(record, readProjects())
+  return withProjectName({ ...record, tech_stacks: record.tech_stacks || [] }, readProjects())
 }
 
 export function countGuestRecords() {
@@ -185,6 +190,7 @@ export async function syncGuestRecordsToServer(request) {
         reference_link: r.reference_link,
         is_resolved: r.is_resolved,
         tags: r.tags,
+        tech_stacks: r.tech_stacks || [],
       },
     })
     for (const _ of r.encounters) {

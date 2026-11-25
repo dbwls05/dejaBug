@@ -16,6 +16,7 @@ if (!getToken()) {
 
 const searchForm = document.getElementById('search-form')
 const qInput = document.getElementById('q-input')
+const techInput = document.getElementById('tech-input')
 const tagInput = document.getElementById('tag-input')
 const resolvedSelect = document.getElementById('resolved-select')
 const errorText = document.getElementById('error-text')
@@ -70,6 +71,23 @@ function renderCard(r) {
     card.append(badge)
   }
 
+  if (r.tech_stacks.length > 0) {
+    const techRow = document.createElement('div')
+    techRow.className = 'db-tag-row'
+    for (const t of r.tech_stacks) {
+      const btn = document.createElement('button')
+      btn.className = 'db-tag db-tag-tech'
+      btn.textContent = t
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation()
+        techInput.value = t
+        load()
+      })
+      techRow.append(btn)
+    }
+    card.append(techRow)
+  }
+
   const tagRow = document.createElement('div')
   tagRow.className = 'db-tag-row'
   for (const t of r.tags) {
@@ -98,6 +116,7 @@ function renderRecords(records) {
 
 async function load() {
   const q = qInput.value
+  const tech = techInput.value
   const tag = tagInput.value
   const resolved = resolvedSelect.value
 
@@ -106,11 +125,12 @@ async function load() {
     if (getToken()) {
       const params = new URLSearchParams()
       if (q) params.set('q', q)
+      if (tech) params.set('tech', tech)
       if (tag) params.set('tag', tag)
       if (resolved) params.set('resolved', resolved)
       renderRecords(await request(`/records?${params}`))
     } else {
-      renderRecords(listGuestRecords({ q, tag, resolved }))
+      renderRecords(listGuestRecords({ q, tech, tag, resolved }))
     }
   } catch (err) {
     errorText.textContent = err.message
