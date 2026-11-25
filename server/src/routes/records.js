@@ -8,6 +8,7 @@ router.use(requireAuth);
 
 router.get('/', recordController.list); // ?q=키워드&tag=태그
 router.post('/', recordController.create);
+router.get('/similar', recordController.similar); // /:id 보다 먼저 와야 "similar" 가 id 로 잡히지 않는다
 router.get('/:id', recordController.get);
 router.put('/:id', recordController.update);
 router.delete('/:id', recordController.remove);

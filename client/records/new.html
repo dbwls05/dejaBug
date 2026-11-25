@@ -41,6 +41,12 @@
           <label class="db-label" for="error_message">에러 메시지</label>
           <textarea class="db-textarea db-mono" id="error_message" name="error_message" rows="3" placeholder="콘솔/로그에 찍힌 에러 메시지를 그대로 붙여넣으세요"></textarea>
         </div>
+
+        <div id="similar-panel" class="db-notice" style="flex-direction: column; align-items: stretch; gap: 8px;" hidden>
+          <strong style="font-size: 13px;">🔎 비슷한 과거 기록이 있어요</strong>
+          <ul id="similar-list" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px;"></ul>
+        </div>
+
         <div class="db-field">
           <label class="db-label" for="cause">원인</label>
           <textarea class="db-textarea" id="cause" name="cause" rows="3" placeholder="왜 이 에러가 발생했는지"></textarea>

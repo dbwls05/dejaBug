@@ -87,6 +87,23 @@ export function getGuestRecord(id) {
   return withProjectName({ ...record, tech_stacks: record.tech_stacks || [] }, readProjects())
 }
 
+// 비슷한 과거 기록 추천 (게스트용). 서버 쪽 findSimilarRecords 와 같은 방식: 단어 겹침 개수로 점수를 매긴다.
+export function findSimilarGuestRecords(text, excludeId) {
+  const words = [...new Set((text || '').split(/[^0-9A-Za-z가-힣]+/).filter((w) => w.length >= 2))].slice(0, 10)
+  if (words.length === 0) return []
+
+  return readAll()
+    .filter((r) => r.record_id !== excludeId)
+    .map((r) => {
+      const haystack = `${r.title} ${r.error_message}`.toLowerCase()
+      const match_score = words.reduce((acc, w) => acc + (haystack.includes(w.toLowerCase()) ? 1 : 0), 0)
+      return { record_id: r.record_id, title: r.title, is_resolved: r.is_resolved, match_score }
+    })
+    .filter((r) => r.match_score > 0)
+    .sort((a, b) => b.match_score - a.match_score)
+    .slice(0, 5)
+}
+
 export function createGuestRecord(body) {
   const records = readAll()
   const record = {

@@ -3,7 +3,7 @@
 // 로그인하면 그 기록들이 계정으로 옮겨진다 (login.js 참고).
 import { request } from './api.js'
 import { getToken } from './auth.js'
-import { createGuestRecord } from './guestStore.js'
+import { createGuestRecord, findSimilarGuestRecords } from './guestStore.js'
 import { listProjects, createProject } from './projects.js'
 import { renderNavbar } from './navbar.js'
 
@@ -34,6 +34,42 @@ projectSelect.addEventListener('change', () => {
   newProjectName.hidden = projectSelect.value !== '__new__'
   if (!newProjectName.hidden) newProjectName.focus()
 })
+
+// 제목/에러 메시지를 입력하는 동안 비슷한 과거 기록을 찾아 보여준다
+const titleInput = document.getElementById('title')
+const errorMessageInput = document.getElementById('error_message')
+const similarPanel = document.getElementById('similar-panel')
+const similarList = document.getElementById('similar-list')
+
+function debounce(fn, delay) {
+  let timer
+  return (...args) => {
+    clearTimeout(timer)
+    timer = setTimeout(() => fn(...args), delay)
+  }
+}
+
+async function updateSimilar() {
+  const text = `${titleInput.value} ${errorMessageInput.value}`.trim()
+  const matches = text ? (getToken() ? await request(`/records/similar?q=${encodeURIComponent(text)}`) : findSimilarGuestRecords(text)) : []
+
+  similarList.innerHTML = ''
+  similarPanel.hidden = matches.length === 0
+  for (const m of matches) {
+    const li = document.createElement('li')
+    const link = document.createElement('a')
+    link.href = `detail.html?id=${m.record_id}`
+    link.target = '_blank'
+    link.rel = 'noopener'
+    link.textContent = `${m.is_resolved ? '✅' : '🔧'} ${m.title}`
+    li.append(link)
+    similarList.append(li)
+  }
+}
+
+const debouncedUpdateSimilar = debounce(updateSimilar, 400)
+titleInput.addEventListener('input', debouncedUpdateSimilar)
+errorMessageInput.addEventListener('input', debouncedUpdateSimilar)
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault()

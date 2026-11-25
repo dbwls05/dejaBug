@@ -72,6 +72,36 @@ export async function getRecord(userId, recordId) {
   return { ...rows[0], tags: tags.map((t) => t.name), tech_stacks: techStacks.map((t) => t.name), encounters };
 }
 
+// 비슷한 과거 기록 추천. 제목/에러 메시지에서 뽑아낸 단어가 제목·에러 메시지에
+// 많이 겹치는 기록일수록 위로 온다. (임베딩/형태소 분석 없이 쓸 수 있는 가장 단순한 방식)
+export async function findSimilarRecords(userId, text, excludeRecordId) {
+  const words = [...new Set((text || '').split(/[^0-9A-Za-z가-힣]+/).filter((w) => w.length >= 2))].slice(0, 10);
+  if (words.length === 0) return [];
+
+  const matchExprs = words.map(() => '(CASE WHEN (r.title LIKE ? OR r.error_message LIKE ?) THEN 1 ELSE 0 END)');
+  const matchParams = [];
+  for (const w of words) matchParams.push(`%${w}%`, `%${w}%`);
+
+  const where = ['r.user_id = ?'];
+  const whereParams = [userId];
+  if (excludeRecordId) {
+    where.push('r.record_id != ?');
+    whereParams.push(excludeRecordId);
+  }
+
+  const [rows] = await pool.query(
+    `SELECT r.record_id, r.title, r.is_resolved,
+            (${matchExprs.join(' + ')}) AS match_score
+       FROM records r
+      WHERE ${where.join(' AND ')}
+      HAVING match_score > 0
+      ORDER BY match_score DESC, r.created_at DESC
+      LIMIT 5`,
+    [...matchParams, ...whereParams]
+  );
+  return rows;
+}
+
 // 태그 이름 목록을 기록에 연결한다. 없는 태그는 새로 만든다. (트랜잭션 안에서 호출)
 async function saveTags(conn, userId, recordId, tagNames) {
   await conn.query('DELETE FROM record_tags WHERE record_id = ?', [recordId]);
