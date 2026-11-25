@@ -1,6 +1,9 @@
-// 기록 목록 화면 (틀만). 검색/목록 불러오기·카드 렌더링은 다음 단계에서 붙인다.
-import { renderNavbar } from './navbar.js'
+// 기록 목록 + 키워드/태그 검색 화면.
+// 로그인했으면 서버(계정)의 기록을, 안 했으면(게스트) 이 브라우저에 저장된 기록을 보여준다.
+import { request } from './api.js'
 import { getToken } from './auth.js'
+import { listGuestRecords } from './guestStore.js'
+import { renderNavbar } from './navbar.js'
 
 renderNavbar()
 
@@ -11,4 +14,107 @@ if (!getToken()) {
     '게스트 모드예요. 지금 보이는 기록은 이 브라우저에만 저장돼 있어요. <a href="login.html">로그인</a>하면 계정으로 옮겨서 다른 기기에서도 볼 수 있어요.'
 }
 
-// TODO: 검색/태그 필터, 서버 또는 게스트 기록 불러오기, 카드 렌더링
+const searchForm = document.getElementById('search-form')
+const qInput = document.getElementById('q-input')
+const tagInput = document.getElementById('tag-input')
+const errorText = document.getElementById('error-text')
+const recordsGrid = document.getElementById('records-grid')
+const emptyText = document.getElementById('empty-text')
+
+const RESOLVED_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="var(--success)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>'
+const OPEN_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" stroke="var(--warning)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>'
+
+function renderCard(r) {
+  const card = document.createElement('div')
+  card.className = `db-card ${r.is_resolved ? 'db-card-resolved' : 'db-card-open'}`
+  card.setAttribute('role', 'link')
+  card.setAttribute('tabindex', '0')
+  card.style.cursor = 'pointer'
+
+  const goToDetail = () => {
+    window.location.href = `records/detail.html?id=${r.record_id}`
+  }
+  card.addEventListener('click', goToDetail)
+  card.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') goToDetail()
+  })
+
+  const top = document.createElement('div')
+  top.style.cssText = 'display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;'
+
+  const titleEl = document.createElement('span')
+  titleEl.style.cssText = 'font-size: 16px; font-weight: 600; color: var(--ink);'
+  titleEl.textContent = r.title
+
+  const statusEl = document.createElement('span')
+  statusEl.className = `db-status ${r.is_resolved ? 'db-status-resolved' : 'db-status-open'}`
+  statusEl.innerHTML = `${r.is_resolved ? RESOLVED_ICON : OPEN_ICON} ${r.is_resolved ? '해결됨' : '미해결'}`
+
+  top.append(titleEl, statusEl)
+  card.append(top)
+
+  if (r.project_name) {
+    const projectLabel = document.createElement('span')
+    projectLabel.className = 'db-page-subtitle'
+    projectLabel.textContent = `📁 ${r.project_name}`
+    card.append(projectLabel)
+  }
+
+  if (r.encounter_count > 0) {
+    const badge = document.createElement('span')
+    badge.className = 'db-count-badge'
+    badge.textContent = `다시 만남 ${r.encounter_count}회`
+    card.append(badge)
+  }
+
+  const tagRow = document.createElement('div')
+  tagRow.className = 'db-tag-row'
+  for (const t of r.tags) {
+    const btn = document.createElement('button')
+    btn.className = 'db-tag'
+    btn.textContent = `#${t}`
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      tagInput.value = t
+      load(qInput.value, t)
+    })
+    tagRow.append(btn)
+  }
+  card.append(tagRow)
+
+  return card
+}
+
+function renderRecords(records) {
+  recordsGrid.innerHTML = ''
+  emptyText.hidden = records.length > 0
+  for (const r of records) {
+    recordsGrid.append(renderCard(r))
+  }
+}
+
+async function load(q = '', tag = '') {
+  errorText.hidden = true
+  try {
+    if (getToken()) {
+      const params = new URLSearchParams()
+      if (q) params.set('q', q)
+      if (tag) params.set('tag', tag)
+      renderRecords(await request(`/records?${params}`))
+    } else {
+      renderRecords(listGuestRecords({ q, tag }))
+    }
+  } catch (err) {
+    errorText.textContent = err.message
+    errorText.hidden = false
+  }
+}
+
+searchForm.addEventListener('submit', (e) => {
+  e.preventDefault()
+  load(qInput.value, tagInput.value)
+})
+
+load()
