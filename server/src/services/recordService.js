@@ -99,9 +99,9 @@ export function createRecord(userId, body) {
   return withTransaction(async (conn) => {
     const projectId = await resolveProjectId(conn, userId, body.project_id);
     const [result] = await conn.query(
-      `INSERT INTO records (user_id, project_id, title, error_message, cause, solution, is_resolved)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [userId, projectId, body.title, body.error_message, body.cause, body.solution, !!body.is_resolved]
+      `INSERT INTO records (user_id, project_id, title, error_message, cause, solution, code_snippet, reference_link, is_resolved)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [userId, projectId, body.title, body.error_message, body.cause, body.solution, body.code_snippet, body.reference_link, !!body.is_resolved]
     );
     await saveTags(conn, userId, result.insertId, body.tags);
     return { record_id: result.insertId };
@@ -113,9 +113,9 @@ export function updateRecord(userId, recordId, body) {
   return withTransaction(async (conn) => {
     const projectId = await resolveProjectId(conn, userId, body.project_id);
     const [result] = await conn.query(
-      `UPDATE records SET title = ?, error_message = ?, cause = ?, solution = ?, is_resolved = ?, project_id = ?
+      `UPDATE records SET title = ?, error_message = ?, cause = ?, solution = ?, code_snippet = ?, reference_link = ?, is_resolved = ?, project_id = ?
         WHERE record_id = ? AND user_id = ?`,
-      [body.title, body.error_message, body.cause, body.solution, !!body.is_resolved, projectId, recordId, userId]
+      [body.title, body.error_message, body.cause, body.solution, body.code_snippet, body.reference_link, !!body.is_resolved, projectId, recordId, userId]
     );
     if (result.affectedRows === 0) throw httpError(404, '기록을 찾을 수 없습니다.');
     await saveTags(conn, userId, recordId, body.tags);

@@ -44,6 +44,8 @@ form.addEventListener('submit', async (e) => {
     error_message: document.getElementById('error_message').value,
     cause: document.getElementById('cause').value,
     solution: document.getElementById('solution').value,
+    code_snippet: document.getElementById('code_snippet').value,
+    reference_link: document.getElementById('reference_link').value,
     is_resolved: document.getElementById('is_resolved').checked,
     tags: document
       .getElementById('tags')

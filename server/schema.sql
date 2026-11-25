@@ -27,13 +27,15 @@ CREATE TABLE IF NOT EXISTS records (
   record_id     INT AUTO_INCREMENT PRIMARY KEY,
   user_id       INT NOT NULL,
   project_id    INT NULL,                        -- 어떤 프로젝트 소속인지 (없으면 미분류)
-  title         VARCHAR(200) NOT NULL,
-  error_message TEXT,
-  cause         TEXT,
-  solution      TEXT,
-  is_resolved   BOOLEAN NOT NULL DEFAULT FALSE,
-  created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  title          VARCHAR(200) NOT NULL,
+  error_message  TEXT,
+  cause          TEXT,
+  solution       TEXT,
+  code_snippet   TEXT,                            -- 참고용 코드 조각
+  reference_link VARCHAR(500),                     -- 참고한 문서/이슈 링크
+  is_resolved    BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
   FOREIGN KEY (project_id) REFERENCES projects(project_id) ON DELETE SET NULL -- 프로젝트를 지워도 기록은 남고 미분류로 빠진다
 );
@@ -43,6 +45,12 @@ CREATE TABLE IF NOT EXISTS records (
 ALTER TABLE records
   ADD COLUMN project_id INT NULL AFTER user_id,
   ADD FOREIGN KEY (project_id) REFERENCES projects(project_id) ON DELETE SET NULL;
+
+-- 이 schema.sql 을 처음 실행한 뒤 code_snippet/reference_link 기능이 추가된 경우에만 필요.
+-- records 테이블에 이미 두 컬럼이 있다면 아래 줄은 에러가 나는데, 무시해도 된다.
+ALTER TABLE records
+  ADD COLUMN code_snippet TEXT NULL AFTER solution,
+  ADD COLUMN reference_link VARCHAR(500) NULL AFTER code_snippet;
 
 -- 태그 (사용자별)
 CREATE TABLE IF NOT EXISTS tags (

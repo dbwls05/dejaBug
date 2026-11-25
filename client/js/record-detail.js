@@ -64,6 +64,14 @@ function render(record) {
   document.getElementById('cause-text').textContent = record.cause
   document.getElementById('solution-text').textContent = record.solution
 
+  document.getElementById('code-section').hidden = !record.code_snippet
+  document.getElementById('code-snippet-text').textContent = record.code_snippet || ''
+
+  document.getElementById('reference-section').hidden = !record.reference_link
+  const referenceLink = document.getElementById('reference-link-text')
+  referenceLink.href = record.reference_link || '#'
+  referenceLink.textContent = `🔗 ${record.reference_link || ''}`
+
   document.getElementById('encounter-heading').textContent = `다시 만난 횟수: ${record.encounters.length}회`
 
   const list = document.getElementById('encounter-list')
