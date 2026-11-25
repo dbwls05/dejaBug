@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS records (
   record_id     INT AUTO_INCREMENT PRIMARY KEY,
   user_id       INT NOT NULL,
   project_id    INT NULL,                        -- 어떤 프로젝트 소속인지 (없으면 미분류)
+  record_type    ENUM('error', 'note') NOT NULL DEFAULT 'error', -- 에러 기록인지 명령어/팁 노트인지
   title          VARCHAR(200) NOT NULL,
   error_message  TEXT,
   cause          TEXT,
@@ -51,6 +52,11 @@ ALTER TABLE records
 ALTER TABLE records
   ADD COLUMN code_snippet TEXT NULL AFTER solution,
   ADD COLUMN reference_link VARCHAR(500) NULL AFTER code_snippet;
+
+-- 이 schema.sql 을 처음 실행한 뒤 record_type(명령어/팁 노트) 기능이 추가된 경우에만 필요.
+-- records 테이블에 이미 record_type 컬럼이 있다면 아래 줄은 에러가 나는데, 무시해도 된다.
+ALTER TABLE records
+  ADD COLUMN record_type ENUM('error', 'note') NOT NULL DEFAULT 'error' AFTER project_id;
 
 -- 태그 (사용자별)
 CREATE TABLE IF NOT EXISTS tags (

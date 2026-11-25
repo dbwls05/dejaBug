@@ -2,11 +2,20 @@
 import { pool } from '../db/pool.js';
 import { httpError } from '../middleware/errorHandler.js';
 
-// 목록 + 검색. q: 키워드, tag: 태그 이름, tech: 기술 스택 이름, resolved: 'true' | 'false' (해결 여부 필터)
-export async function listRecords(userId, { q, tag, tech, resolved }) {
+// record_type 은 'error' | 'note' 둘 중 하나만 허용한다 (그 외 값은 전부 'error' 로 취급)
+function normalizeRecordType(value) {
+  return value === 'note' ? 'note' : 'error';
+}
+
+// 목록 + 검색. q: 키워드, tag: 태그 이름, tech: 기술 스택 이름, type: 'error' | 'note', resolved: 'true' | 'false' (해결 여부 필터)
+export async function listRecords(userId, { q, tag, tech, type, resolved }) {
   const where = ['r.user_id = ?'];
   const params = [userId];
 
+  if (type === 'error' || type === 'note') {
+    where.push('r.record_type = ?');
+    params.push(type);
+  }
   if (q) {
     where.push('(r.title LIKE ? OR r.error_message LIKE ? OR r.cause LIKE ? OR r.solution LIKE ?)');
     params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
@@ -29,7 +38,7 @@ export async function listRecords(userId, { q, tag, tech, resolved }) {
   }
 
   const [rows] = await pool.query(
-    `SELECT r.record_id, r.title, r.is_resolved, r.created_at, r.project_id, p.name AS project_name,
+    `SELECT r.record_id, r.title, r.record_type, r.is_resolved, r.created_at, r.project_id, p.name AS project_name,
             (SELECT COUNT(*) FROM encounters e WHERE e.record_id = r.record_id) AS encounter_count,
             (SELECT GROUP_CONCAT(t.name) FROM record_tags rt JOIN tags t ON t.tag_id = rt.tag_id WHERE rt.record_id = r.record_id) AS tags,
             (SELECT GROUP_CONCAT(ts.name) FROM record_tech_stacks rts JOIN tech_stacks ts ON ts.tech_stack_id = rts.tech_stack_id WHERE rts.record_id = r.record_id) AS tech_stacks
@@ -153,9 +162,9 @@ export function createRecord(userId, body) {
   return withTransaction(async (conn) => {
     const projectId = await resolveProjectId(conn, userId, body.project_id);
     const [result] = await conn.query(
-      `INSERT INTO records (user_id, project_id, title, error_message, cause, solution, code_snippet, reference_link, is_resolved)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [userId, projectId, body.title, body.error_message, body.cause, body.solution, body.code_snippet, body.reference_link, !!body.is_resolved]
+      `INSERT INTO records (user_id, project_id, record_type, title, error_message, cause, solution, code_snippet, reference_link, is_resolved)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [userId, projectId, normalizeRecordType(body.record_type), body.title, body.error_message, body.cause, body.solution, body.code_snippet, body.reference_link, !!body.is_resolved]
     );
     await saveTags(conn, userId, result.insertId, body.tags);
     await saveTechStacks(conn, userId, result.insertId, body.tech_stacks);
@@ -168,9 +177,9 @@ export function updateRecord(userId, recordId, body) {
   return withTransaction(async (conn) => {
     const projectId = await resolveProjectId(conn, userId, body.project_id);
     const [result] = await conn.query(
-      `UPDATE records SET title = ?, error_message = ?, cause = ?, solution = ?, code_snippet = ?, reference_link = ?, is_resolved = ?, project_id = ?
+      `UPDATE records SET title = ?, record_type = ?, error_message = ?, cause = ?, solution = ?, code_snippet = ?, reference_link = ?, is_resolved = ?, project_id = ?
         WHERE record_id = ? AND user_id = ?`,
-      [body.title, body.error_message, body.cause, body.solution, body.code_snippet, body.reference_link, !!body.is_resolved, projectId, recordId, userId]
+      [body.title, normalizeRecordType(body.record_type), body.error_message, body.cause, body.solution, body.code_snippet, body.reference_link, !!body.is_resolved, projectId, recordId, userId]
     );
     if (result.affectedRows === 0) throw httpError(404, '기록을 찾을 수 없습니다.');
     await saveTags(conn, userId, recordId, body.tags);

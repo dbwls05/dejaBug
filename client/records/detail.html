@@ -29,18 +29,20 @@
         </div>
       </div>
 
-      <div style="display: flex; flex-direction: column; gap: 10px;">
-        <h2 style="margin: 0; font-size: 16px; font-weight: 600;">에러 메시지</h2>
-        <pre id="error-message-text" class="db-mono" style="margin: 0; border-radius: 8px; padding: 16px; font-size: 14px; color: var(--error-text); white-space: pre-wrap; line-height: 1.5;"></pre>
+      <div id="error-only-section" style="display: flex; flex-direction: column; gap: 28px;">
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600;">에러 메시지</h2>
+          <pre id="error-message-text" class="db-mono" style="margin: 0; border-radius: 8px; padding: 16px; font-size: 14px; color: var(--error-text); white-space: pre-wrap; line-height: 1.5;"></pre>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600;">원인</h2>
+          <p id="cause-text" style="margin: 0; font-size: 16px; color: var(--body-text); line-height: 1.6;"></p>
+        </div>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 10px;">
-        <h2 style="margin: 0; font-size: 16px; font-weight: 600;">원인</h2>
-        <p id="cause-text" style="margin: 0; font-size: 16px; color: var(--body-text); line-height: 1.6;"></p>
-      </div>
-
-      <div style="display: flex; flex-direction: column; gap: 10px;">
-        <h2 style="margin: 0; font-size: 16px; font-weight: 600;">해결 방법</h2>
+        <h2 id="solution-heading" style="margin: 0; font-size: 16px; font-weight: 600;">해결 방법</h2>
         <p id="solution-text" style="margin: 0; font-size: 16px; color: var(--body-text); line-height: 1.6;"></p>
       </div>
 
@@ -53,14 +55,16 @@
         <a id="reference-link-text" href="#" target="_blank" rel="noopener noreferrer" style="font-size: 14px;">🔗 참고 링크</a>
       </div>
 
-      <div style="height: 1px; background: var(--hairline-soft);"></div>
+      <div id="encounter-section">
+        <div style="height: 1px; background: var(--hairline-soft); margin-bottom: 28px;"></div>
 
-      <div style="display: flex; flex-direction: column; gap: 14px;">
-        <div style="display: flex; align-items: center; justify-content: space-between;">
-          <h2 id="encounter-heading" style="margin: 0; font-size: 16px; font-weight: 600;"></h2>
-          <button type="button" id="encounter-btn" class="db-btn db-btn-primary db-btn-pill db-btn-sm">또 만났다!</button>
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <h2 id="encounter-heading" style="margin: 0; font-size: 16px; font-weight: 600;"></h2>
+            <button type="button" id="encounter-btn" class="db-btn db-btn-primary db-btn-pill db-btn-sm">또 만났다!</button>
+          </div>
+          <ul id="encounter-list" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px;"></ul>
         </div>
-        <ul id="encounter-list" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px;"></ul>
       </div>
 
       <div style="display: flex; gap: 10px;">

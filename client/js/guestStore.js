@@ -58,8 +58,11 @@ function withProjectName(record, projects) {
   return { ...record, project_name: project ? project.name : null }
 }
 
-export function listGuestRecords({ q, tag, tech, resolved } = {}) {
+export function listGuestRecords({ q, tag, tech, type, resolved } = {}) {
   let records = readAll()
+  if (type === 'error' || type === 'note') {
+    records = records.filter((r) => (r.record_type || 'error') === type)
+  }
   if (q) {
     const needle = q.toLowerCase()
     records = records.filter((r) =>
@@ -77,14 +80,19 @@ export function listGuestRecords({ q, tag, tech, resolved } = {}) {
   }
   const projects = readProjects()
   return records
-    .map((r) => withProjectName({ ...r, tech_stacks: r.tech_stacks || [], encounter_count: r.encounters.length }, projects))
+    .map((r) =>
+      withProjectName(
+        { ...r, record_type: r.record_type || 'error', tech_stacks: r.tech_stacks || [], encounter_count: r.encounters.length },
+        projects
+      )
+    )
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
 }
 
 export function getGuestRecord(id) {
   const record = readAll().find((r) => r.record_id === id)
   if (!record) throw new Error('게스트 기록을 찾을 수 없습니다.')
-  return withProjectName({ ...record, tech_stacks: record.tech_stacks || [] }, readProjects())
+  return withProjectName({ ...record, record_type: record.record_type || 'error', tech_stacks: record.tech_stacks || [] }, readProjects())
 }
 
 // 비슷한 과거 기록 추천 (게스트용). 서버 쪽 findSimilarRecords 와 같은 방식: 단어 겹침 개수로 점수를 매긴다.
@@ -109,6 +117,7 @@ export function createGuestRecord(body) {
   const record = {
     record_id: makeId(),
     project_id: body.project_id || null,
+    record_type: body.record_type === 'note' ? 'note' : 'error',
     title: body.title,
     error_message: body.error_message || '',
     cause: body.cause || '',
@@ -133,6 +142,7 @@ export function updateGuestRecord(id, body) {
   records[idx] = {
     ...records[idx],
     project_id: body.project_id || null,
+    record_type: body.record_type === 'note' ? 'note' : 'error',
     title: body.title,
     error_message: body.error_message || '',
     cause: body.cause || '',
@@ -157,7 +167,7 @@ export function addGuestEncounter(id) {
   if (!record) throw new Error('게스트 기록을 찾을 수 없습니다.')
   record.encounters.unshift({ encounter_id: `enc-${Date.now()}`, encountered_at: new Date().toISOString() })
   writeAll(records)
-  return withProjectName({ ...record, tech_stacks: record.tech_stacks || [] }, readProjects())
+  return withProjectName({ ...record, record_type: record.record_type || 'error', tech_stacks: record.tech_stacks || [] }, readProjects())
 }
 
 export function countGuestRecords() {
@@ -199,6 +209,7 @@ export async function syncGuestRecordsToServer(request) {
       method: 'POST',
       body: {
         project_id,
+        record_type: r.record_type || 'error',
         title: r.title,
         error_message: r.error_message,
         cause: r.cause,

@@ -18,6 +18,7 @@ const searchForm = document.getElementById('search-form')
 const qInput = document.getElementById('q-input')
 const techInput = document.getElementById('tech-input')
 const tagInput = document.getElementById('tag-input')
+const typeSelect = document.getElementById('type-select')
 const resolvedSelect = document.getElementById('resolved-select')
 const errorText = document.getElementById('error-text')
 const recordsGrid = document.getElementById('records-grid')
@@ -29,8 +30,9 @@ const OPEN_ICON =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" stroke="var(--warning)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>'
 
 function renderCard(r) {
+  const isNote = r.record_type === 'note'
   const card = document.createElement('div')
-  card.className = `db-card ${r.is_resolved ? 'db-card-resolved' : 'db-card-open'}`
+  card.className = `db-card ${isNote ? 'db-card-note' : r.is_resolved ? 'db-card-resolved' : 'db-card-open'}`
   card.setAttribute('role', 'link')
   card.setAttribute('tabindex', '0')
   card.style.cursor = 'pointer'
@@ -51,8 +53,13 @@ function renderCard(r) {
   titleEl.textContent = r.title
 
   const statusEl = document.createElement('span')
-  statusEl.className = `db-status ${r.is_resolved ? 'db-status-resolved' : 'db-status-open'}`
-  statusEl.innerHTML = `${r.is_resolved ? RESOLVED_ICON : OPEN_ICON} ${r.is_resolved ? '해결됨' : '미해결'}`
+  if (isNote) {
+    statusEl.className = 'db-status'
+    statusEl.textContent = '📝 명령어 · 팁'
+  } else {
+    statusEl.className = `db-status ${r.is_resolved ? 'db-status-resolved' : 'db-status-open'}`
+    statusEl.innerHTML = `${r.is_resolved ? RESOLVED_ICON : OPEN_ICON} ${r.is_resolved ? '해결됨' : '미해결'}`
+  }
 
   top.append(titleEl, statusEl)
   card.append(top)
@@ -118,6 +125,7 @@ async function load() {
   const q = qInput.value
   const tech = techInput.value
   const tag = tagInput.value
+  const type = typeSelect.value
   const resolved = resolvedSelect.value
 
   errorText.hidden = true
@@ -127,10 +135,11 @@ async function load() {
       if (q) params.set('q', q)
       if (tech) params.set('tech', tech)
       if (tag) params.set('tag', tag)
+      if (type) params.set('type', type)
       if (resolved) params.set('resolved', resolved)
       renderRecords(await request(`/records?${params}`))
     } else {
-      renderRecords(listGuestRecords({ q, tech, tag, resolved }))
+      renderRecords(listGuestRecords({ q, tech, tag, type, resolved }))
     }
   } catch (err) {
     errorText.textContent = err.message
@@ -142,6 +151,7 @@ searchForm.addEventListener('submit', (e) => {
   e.preventDefault()
   load()
 })
+typeSelect.addEventListener('change', () => load())
 resolvedSelect.addEventListener('change', () => load())
 
 load()

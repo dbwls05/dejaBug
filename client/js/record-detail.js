@@ -33,9 +33,19 @@ function render(record) {
 
   document.getElementById('record-title').textContent = record.title
 
+  const isNote = record.record_type === 'note'
   const statusEl = document.getElementById('record-status')
-  statusEl.className = `db-status ${record.is_resolved ? 'db-status-resolved' : 'db-status-open'}`
-  statusEl.innerHTML = `${record.is_resolved ? RESOLVED_ICON : OPEN_ICON} ${record.is_resolved ? '해결됨' : '미해결'}`
+  if (isNote) {
+    statusEl.className = 'db-status'
+    statusEl.textContent = '📝 명령어 · 팁'
+  } else {
+    statusEl.className = `db-status ${record.is_resolved ? 'db-status-resolved' : 'db-status-open'}`
+    statusEl.innerHTML = `${record.is_resolved ? RESOLVED_ICON : OPEN_ICON} ${record.is_resolved ? '해결됨' : '미해결'}`
+  }
+
+  document.getElementById('error-only-section').hidden = isNote
+  document.getElementById('encounter-section').hidden = isNote
+  document.getElementById('solution-heading').textContent = isNote ? '내용' : '해결 방법'
 
   const projectLabel = document.getElementById('project-label')
   projectLabel.hidden = !record.project_name

@@ -19,6 +19,38 @@ const errorText = document.getElementById('error-text')
 const projectSelect = document.getElementById('project-select')
 const newProjectName = document.getElementById('new-project-name')
 
+// 에러 기록 / 명령어·팁 전환
+let recordType = 'error'
+const typeErrorBtn = document.getElementById('type-error')
+const typeNoteBtn = document.getElementById('type-note')
+const errorOnlyFields = document.getElementById('error-only-fields')
+const isResolvedRow = document.getElementById('is-resolved-row')
+const solutionLabel = document.getElementById('solution-label')
+const solutionInput = document.getElementById('solution')
+const pageSubtitle = document.getElementById('page-subtitle')
+
+function setRecordType(type) {
+  recordType = type
+  const isNote = type === 'note'
+  typeErrorBtn.classList.toggle('active', !isNote)
+  typeNoteBtn.classList.toggle('active', isNote)
+  errorOnlyFields.hidden = isNote
+  isResolvedRow.hidden = isNote
+  if (isNote) {
+    solutionLabel.textContent = '내용'
+    solutionInput.placeholder = '명령어, 설정 방법, 팁 등을 자유롭게 적어 두세요'
+    pageSubtitle.textContent = '자주 쓰는 명령어나 팁을 적어 두면 다음에 또 찾아보기 좋아요.'
+    similarPanel.hidden = true
+  } else {
+    solutionLabel.textContent = '해결 방법'
+    solutionInput.placeholder = '어떻게 해결했는지'
+    pageSubtitle.textContent = '에러 메시지, 원인, 해결 방법을 남겨 두면 다음에 또 만나도 바로 찾을 수 있어요.'
+  }
+}
+
+typeErrorBtn.addEventListener('click', () => setRecordType('error'))
+typeNoteBtn.addEventListener('click', () => setRecordType('note'))
+
 // 기존 프로젝트들을 "미분류" 와 "+ 새 프로젝트 만들기" 사이에 끼워 넣는다
 listProjects().then((projects) => {
   const newOption = projectSelect.querySelector('option[value="__new__"]')
@@ -50,6 +82,10 @@ function debounce(fn, delay) {
 }
 
 async function updateSimilar() {
+  if (recordType === 'note') {
+    similarPanel.hidden = true
+    return
+  }
   const text = `${titleInput.value} ${errorMessageInput.value}`.trim()
   const matches = text ? (getToken() ? await request(`/records/similar?q=${encodeURIComponent(text)}`) : findSimilarGuestRecords(text)) : []
 
@@ -76,6 +112,7 @@ form.addEventListener('submit', async (e) => {
   errorText.hidden = true
 
   const body = {
+    record_type: recordType,
     title: document.getElementById('title').value,
     error_message: document.getElementById('error_message').value,
     cause: document.getElementById('cause').value,

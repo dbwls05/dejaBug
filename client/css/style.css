@@ -294,6 +294,9 @@ textarea {
 .db-card-open {
   border-left-color: var(--warning);
 }
+.db-card-note {
+  border-left-color: var(--muted);
+}
 .db-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
