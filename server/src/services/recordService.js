@@ -2,8 +2,8 @@
 import { pool } from '../db/pool.js';
 import { httpError } from '../middleware/errorHandler.js';
 
-// 목록 + 검색. q: 키워드, tag: 태그 이름
-export async function listRecords(userId, { q, tag }) {
+// 목록 + 검색. q: 키워드, tag: 태그 이름, resolved: 'true' | 'false' (해결 여부 필터)
+export async function listRecords(userId, { q, tag, resolved }) {
   const where = ['r.user_id = ?'];
   const params = [userId];
 
@@ -16,6 +16,10 @@ export async function listRecords(userId, { q, tag }) {
       SELECT 1 FROM record_tags rt2 JOIN tags t2 ON t2.tag_id = rt2.tag_id
       WHERE rt2.record_id = r.record_id AND t2.name = ?)`);
     params.push(tag);
+  }
+  if (resolved === 'true' || resolved === 'false') {
+    where.push('r.is_resolved = ?');
+    params.push(resolved === 'true');
   }
 
   const [rows] = await pool.query(

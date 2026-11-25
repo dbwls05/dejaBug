@@ -58,7 +58,7 @@ function withProjectName(record, projects) {
   return { ...record, project_name: project ? project.name : null }
 }
 
-export function listGuestRecords({ q, tag } = {}) {
+export function listGuestRecords({ q, tag, resolved } = {}) {
   let records = readAll()
   if (q) {
     const needle = q.toLowerCase()
@@ -68,6 +68,9 @@ export function listGuestRecords({ q, tag } = {}) {
   }
   if (tag) {
     records = records.filter((r) => r.tags.includes(tag))
+  }
+  if (resolved === 'true' || resolved === 'false') {
+    records = records.filter((r) => r.is_resolved === (resolved === 'true'))
   }
   const projects = readProjects()
   return records

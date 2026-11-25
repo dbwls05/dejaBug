@@ -17,6 +17,7 @@ if (!getToken()) {
 const searchForm = document.getElementById('search-form')
 const qInput = document.getElementById('q-input')
 const tagInput = document.getElementById('tag-input')
+const resolvedSelect = document.getElementById('resolved-select')
 const errorText = document.getElementById('error-text')
 const recordsGrid = document.getElementById('records-grid')
 const emptyText = document.getElementById('empty-text')
@@ -78,7 +79,7 @@ function renderCard(r) {
     btn.addEventListener('click', (e) => {
       e.stopPropagation()
       tagInput.value = t
-      load(qInput.value, t)
+      load()
     })
     tagRow.append(btn)
   }
@@ -95,16 +96,21 @@ function renderRecords(records) {
   }
 }
 
-async function load(q = '', tag = '') {
+async function load() {
+  const q = qInput.value
+  const tag = tagInput.value
+  const resolved = resolvedSelect.value
+
   errorText.hidden = true
   try {
     if (getToken()) {
       const params = new URLSearchParams()
       if (q) params.set('q', q)
       if (tag) params.set('tag', tag)
+      if (resolved) params.set('resolved', resolved)
       renderRecords(await request(`/records?${params}`))
     } else {
-      renderRecords(listGuestRecords({ q, tag }))
+      renderRecords(listGuestRecords({ q, tag, resolved }))
     }
   } catch (err) {
     errorText.textContent = err.message
@@ -114,7 +120,8 @@ async function load(q = '', tag = '') {
 
 searchForm.addEventListener('submit', (e) => {
   e.preventDefault()
-  load(qInput.value, tagInput.value)
+  load()
 })
+resolvedSelect.addEventListener('change', () => load())
 
 load()
