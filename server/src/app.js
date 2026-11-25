@@ -6,6 +6,7 @@ import { pool } from './db/pool.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/auth.js';
 import recordRoutes from './routes/records.js';
+import projectRoutes from './routes/projects.js';
 import statsRoutes from './routes/stats.js';
 
 const app = express();
@@ -22,6 +23,7 @@ app.get('/api/health', async (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/records', recordRoutes);
+app.use('/api/projects', projectRoutes);
 app.use('/api/stats', statsRoutes);
 
 app.use(errorHandler); // 반드시 라우트들 뒤에 둔다

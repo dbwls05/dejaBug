@@ -12,10 +12,21 @@ CREATE TABLE IF NOT EXISTS users (
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 프로젝트 (사용자별, 기록을 분류하는 용도. 기록은 프로젝트 없이도 작성할 수 있다)
+CREATE TABLE IF NOT EXISTS projects (
+  project_id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id    INT NOT NULL,
+  name       VARCHAR(100) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, name),
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
 -- 에러 기록
 CREATE TABLE IF NOT EXISTS records (
   record_id     INT AUTO_INCREMENT PRIMARY KEY,
   user_id       INT NOT NULL,
+  project_id    INT NULL,                        -- 어떤 프로젝트 소속인지 (없으면 미분류)
   title         VARCHAR(200) NOT NULL,
   error_message TEXT,
   cause         TEXT,
@@ -23,8 +34,15 @@ CREATE TABLE IF NOT EXISTS records (
   is_resolved   BOOLEAN NOT NULL DEFAULT FALSE,
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+  FOREIGN KEY (project_id) REFERENCES projects(project_id) ON DELETE SET NULL -- 프로젝트를 지워도 기록은 남고 미분류로 빠진다
 );
+
+-- 이 schema.sql 을 처음 실행한 뒤 project_id 기능이 추가된 경우에만 필요.
+-- records 테이블에 이미 project_id 컬럼이 있다면 아래 줄은 에러가 나는데, 무시해도 된다.
+ALTER TABLE records
+  ADD COLUMN project_id INT NULL AFTER user_id,
+  ADD FOREIGN KEY (project_id) REFERENCES projects(project_id) ON DELETE SET NULL;
 
 -- 태그 (사용자별)
 CREATE TABLE IF NOT EXISTS tags (

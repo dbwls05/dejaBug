@@ -1,6 +1,7 @@
 // 게스트(로그인 안 한) 모드에서 기록을 완전히 만들고 보고 수정·삭제하는 저장소.
 // 서버 대신 이 브라우저의 localStorage 에 저장한다. 나중에 로그인하면 syncGuestRecordsToServer 로 전부 계정에 옮긴다.
 const KEY = 'dejabug_guest_records'
+const PROJECTS_KEY = 'dejabug_guest_projects'
 
 function readAll() {
   try {
@@ -15,6 +16,19 @@ function writeAll(records) {
   localStorage.setItem(KEY, JSON.stringify(records))
 }
 
+function readProjects() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PROJECTS_KEY))
+    return Array.isArray(raw) ? raw : []
+  } catch {
+    return []
+  }
+}
+
+function writeProjects(projects) {
+  localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects))
+}
+
 function makeId() {
   return `guest-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 }
@@ -22,6 +36,26 @@ function makeId() {
 // 서버 기록의 record_id 는 숫자라서, "guest-" 로 시작하면 게스트 기록으로 구분한다
 export function isGuestId(id) {
   return typeof id === 'string' && id.startsWith('guest-')
+}
+
+export function listGuestProjects() {
+  return readProjects().sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export function createGuestProject(name) {
+  const trimmed = (name || '').trim()
+  if (!trimmed) throw new Error('프로젝트 이름을 입력하세요.')
+  const projects = readProjects()
+  if (projects.some((p) => p.name === trimmed)) throw new Error('이미 있는 프로젝트 이름입니다.')
+  const project = { project_id: makeId(), name: trimmed }
+  projects.push(project)
+  writeProjects(projects)
+  return project
+}
+
+function withProjectName(record, projects) {
+  const project = projects.find((p) => p.project_id === record.project_id)
+  return { ...record, project_name: project ? project.name : null }
 }
 
 export function listGuestRecords({ q, tag } = {}) {
@@ -35,21 +69,23 @@ export function listGuestRecords({ q, tag } = {}) {
   if (tag) {
     records = records.filter((r) => r.tags.includes(tag))
   }
+  const projects = readProjects()
   return records
-    .map((r) => ({ ...r, encounter_count: r.encounters.length }))
+    .map((r) => withProjectName({ ...r, encounter_count: r.encounters.length }, projects))
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
 }
 
 export function getGuestRecord(id) {
   const record = readAll().find((r) => r.record_id === id)
   if (!record) throw new Error('게스트 기록을 찾을 수 없습니다.')
-  return record
+  return withProjectName(record, readProjects())
 }
 
 export function createGuestRecord(body) {
   const records = readAll()
   const record = {
     record_id: makeId(),
+    project_id: body.project_id || null,
     title: body.title,
     error_message: body.error_message || '',
     cause: body.cause || '',
@@ -70,6 +106,7 @@ export function updateGuestRecord(id, body) {
   if (idx === -1) throw new Error('게스트 기록을 찾을 수 없습니다.')
   records[idx] = {
     ...records[idx],
+    project_id: body.project_id || null,
     title: body.title,
     error_message: body.error_message || '',
     cause: body.cause || '',
@@ -91,7 +128,7 @@ export function addGuestEncounter(id) {
   if (!record) throw new Error('게스트 기록을 찾을 수 없습니다.')
   record.encounters.unshift({ encounter_id: `enc-${Date.now()}`, encountered_at: new Date().toISOString() })
   writeAll(records)
-  return record
+  return withProjectName(record, readProjects())
 }
 
 export function countGuestRecords() {
@@ -106,10 +143,33 @@ export function hasGuestRecords() {
 // request 는 api.js 의 request 함수를 그대로 받는다 (토큰이 이미 저장된 뒤에 호출해야 한다).
 export async function syncGuestRecordsToServer(request) {
   const records = readAll()
+  const guestProjects = readProjects()
+  let serverProjects = null
+  const serverProjectIdByGuestId = {}
+
+  // 게스트 프로젝트 이름과 같은 서버 프로젝트가 있으면 재사용하고, 없으면 새로 만든다
+  async function resolveServerProjectId(guestProjectId) {
+    if (!guestProjectId) return null
+    if (serverProjectIdByGuestId[guestProjectId]) return serverProjectIdByGuestId[guestProjectId]
+    const guestProject = guestProjects.find((p) => p.project_id === guestProjectId)
+    if (!guestProject) return null
+
+    if (!serverProjects) serverProjects = await request('/projects')
+    let match = serverProjects.find((p) => p.name === guestProject.name)
+    if (!match) {
+      match = await request('/projects', { method: 'POST', body: { name: guestProject.name } })
+      serverProjects.push(match)
+    }
+    serverProjectIdByGuestId[guestProjectId] = match.project_id
+    return match.project_id
+  }
+
   for (const r of records) {
+    const project_id = await resolveServerProjectId(r.project_id)
     const saved = await request('/records', {
       method: 'POST',
       body: {
+        project_id,
         title: r.title,
         error_message: r.error_message,
         cause: r.cause,
@@ -123,5 +183,6 @@ export async function syncGuestRecordsToServer(request) {
     }
   }
   writeAll([])
+  writeProjects([])
   return records.length
 }

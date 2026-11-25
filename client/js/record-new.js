@@ -4,6 +4,7 @@
 import { request } from './api.js'
 import { getToken } from './auth.js'
 import { createGuestRecord } from './guestStore.js'
+import { listProjects, createProject } from './projects.js'
 import { renderNavbar } from './navbar.js'
 
 renderNavbar()
@@ -15,6 +16,24 @@ if (!getToken()) {
 
 const form = document.getElementById('record-form')
 const errorText = document.getElementById('error-text')
+const projectSelect = document.getElementById('project-select')
+const newProjectName = document.getElementById('new-project-name')
+
+// 기존 프로젝트들을 "미분류" 와 "+ 새 프로젝트 만들기" 사이에 끼워 넣는다
+listProjects().then((projects) => {
+  const newOption = projectSelect.querySelector('option[value="__new__"]')
+  for (const p of projects) {
+    const option = document.createElement('option')
+    option.value = p.project_id
+    option.textContent = p.name
+    projectSelect.insertBefore(option, newOption)
+  }
+})
+
+projectSelect.addEventListener('change', () => {
+  newProjectName.hidden = projectSelect.value !== '__new__'
+  if (!newProjectName.hidden) newProjectName.focus()
+})
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault()
@@ -34,6 +53,13 @@ form.addEventListener('submit', async (e) => {
   }
 
   try {
+    if (projectSelect.value === '__new__') {
+      const project = await createProject(newProjectName.value)
+      body.project_id = project.project_id
+    } else {
+      body.project_id = projectSelect.value || null
+    }
+
     // 로그인 안 한 상태면 이 브라우저에만 저장한다
     const saved = getToken() ? await request('/records', { method: 'POST', body }) : createGuestRecord(body)
     window.location.href = `detail.html?id=${saved.record_id}`

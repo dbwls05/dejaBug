@@ -19,10 +19,11 @@ export async function listRecords(userId, { q, tag }) {
   }
 
   const [rows] = await pool.query(
-    `SELECT r.record_id, r.title, r.is_resolved, r.created_at,
+    `SELECT r.record_id, r.title, r.is_resolved, r.created_at, r.project_id, p.name AS project_name,
             (SELECT COUNT(*) FROM encounters e WHERE e.record_id = r.record_id) AS encounter_count,
             GROUP_CONCAT(t.name) AS tags
        FROM records r
+       LEFT JOIN projects p ON p.project_id = r.project_id
        LEFT JOIN record_tags rt ON rt.record_id = r.record_id
        LEFT JOIN tags t ON t.tag_id = rt.tag_id
       WHERE ${where.join(' AND ')}
@@ -34,7 +35,12 @@ export async function listRecords(userId, { q, tag }) {
 }
 
 export async function getRecord(userId, recordId) {
-  const [rows] = await pool.query('SELECT * FROM records WHERE record_id = ? AND user_id = ?', [recordId, userId]);
+  const [rows] = await pool.query(
+    `SELECT r.*, p.name AS project_name FROM records r
+      LEFT JOIN projects p ON p.project_id = r.project_id
+     WHERE r.record_id = ? AND r.user_id = ?`,
+    [recordId, userId]
+  );
   if (rows.length === 0) throw httpError(404, '기록을 찾을 수 없습니다.');
 
   const [tags] = await pool.query(
@@ -76,13 +82,22 @@ async function withTransaction(work) {
   }
 }
 
+// project_id 가 왔으면 본인 소유 프로젝트가 맞는지 확인한다 (남의 프로젝트에 붙이는 것 방지)
+async function resolveProjectId(conn, userId, projectId) {
+  if (projectId === undefined || projectId === null || projectId === '') return null;
+  const [rows] = await conn.query('SELECT project_id FROM projects WHERE project_id = ? AND user_id = ?', [projectId, userId]);
+  if (rows.length === 0) throw httpError(400, '유효하지 않은 프로젝트입니다.');
+  return rows[0].project_id;
+}
+
 export function createRecord(userId, body) {
   if (!body.title) throw httpError(400, '제목을 입력하세요.');
   return withTransaction(async (conn) => {
+    const projectId = await resolveProjectId(conn, userId, body.project_id);
     const [result] = await conn.query(
-      `INSERT INTO records (user_id, title, error_message, cause, solution, is_resolved)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [userId, body.title, body.error_message, body.cause, body.solution, !!body.is_resolved]
+      `INSERT INTO records (user_id, project_id, title, error_message, cause, solution, is_resolved)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [userId, projectId, body.title, body.error_message, body.cause, body.solution, !!body.is_resolved]
     );
     await saveTags(conn, userId, result.insertId, body.tags);
     return { record_id: result.insertId };
@@ -92,10 +107,11 @@ export function createRecord(userId, body) {
 export function updateRecord(userId, recordId, body) {
   if (!body.title) throw httpError(400, '제목을 입력하세요.');
   return withTransaction(async (conn) => {
+    const projectId = await resolveProjectId(conn, userId, body.project_id);
     const [result] = await conn.query(
-      `UPDATE records SET title = ?, error_message = ?, cause = ?, solution = ?, is_resolved = ?
+      `UPDATE records SET title = ?, error_message = ?, cause = ?, solution = ?, is_resolved = ?, project_id = ?
         WHERE record_id = ? AND user_id = ?`,
-      [body.title, body.error_message, body.cause, body.solution, !!body.is_resolved, recordId, userId]
+      [body.title, body.error_message, body.cause, body.solution, !!body.is_resolved, projectId, recordId, userId]
     );
     if (result.affectedRows === 0) throw httpError(404, '기록을 찾을 수 없습니다.');
     await saveTags(conn, userId, recordId, body.tags);

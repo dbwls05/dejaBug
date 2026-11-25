@@ -26,6 +26,14 @@
 
       <form id="record-form" style="display: flex; flex-direction: column; gap: 18px;">
         <div class="db-field">
+          <label class="db-label" for="project-select">프로젝트</label>
+          <select class="db-input" id="project-select">
+            <option value="">미분류</option>
+            <option value="__new__">+ 새 프로젝트 만들기</option>
+          </select>
+          <input class="db-input" id="new-project-name" placeholder="새 프로젝트 이름" style="margin-top: 8px;" hidden />
+        </div>
+        <div class="db-field">
           <label class="db-label" for="title">제목</label>
           <input class="db-input" id="title" name="title" placeholder="예: CORS 에러 — Access-Control-Allow-Origin 없음" />
         </div>
