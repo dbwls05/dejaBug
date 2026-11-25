@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <title>DejaBug - 기록 수정</title>
+  </head>
+  <body>
+    <div id="navbar"></div>
+
+    <p id="loading-text" class="db-page-subtitle" style="padding: 24px;">불러오는 중...</p>
+    <p id="load-error-text" class="db-error-text" style="padding: 24px;" hidden></p>
+
+    <div id="form-wrapper" class="db-container-narrow" hidden>
+      <div style="margin-bottom: 24px;">
+        <h1 class="db-page-title">기록 수정</h1>
+        <p id="page-subtitle" class="db-page-subtitle">에러 메시지, 원인, 해결 방법을 남겨 두면 다음에 또 만나도 바로 찾을 수 있어요.</p>
+      </div>
+
+      <div id="guest-notice" class="db-notice" style="margin-bottom: 20px;" hidden>
+        <span>
+          게스트 모드입니다. 지금 작성하는 기록은 <strong>이 브라우저에만</strong> 저장돼요.
+          로그인하면 계정으로 옮겨져서 다른 기기에서도 볼 수 있어요.
+        </span>
+      </div>
+
+      <form id="record-form" style="display: flex; flex-direction: column; gap: 18px;">
+        <div class="db-auth-tabs">
+          <button type="button" id="type-error" class="db-auth-tab active">🐞 에러 기록</button>
+          <button type="button" id="type-note" class="db-auth-tab">📝 명령어 · 팁</button>
+        </div>
+        <div class="db-field">
+          <label class="db-label" for="project-select">프로젝트</label>
+          <select class="db-input" id="project-select">
+            <option value="">미분류</option>
+            <option value="__new__">+ 새 프로젝트 만들기</option>
+          </select>
+          <input class="db-input" id="new-project-name" placeholder="새 프로젝트 이름" style="margin-top: 8px;" hidden />
+        </div>
+        <div class="db-field">
+          <label class="db-label" for="title">제목</label>
+          <input class="db-input" id="title" name="title" placeholder="예: CORS 에러 — Access-Control-Allow-Origin 없음" />
+        </div>
+        <div id="error-only-fields" style="display: flex; flex-direction: column; gap: 18px;">
+          <div class="db-field">
+            <label class="db-label" for="error_message">에러 메시지</label>
+            <textarea class="db-textarea db-mono" id="error_message" name="error_message" rows="3" placeholder="콘솔/로그에 찍힌 에러 메시지를 그대로 붙여넣으세요"></textarea>
+          </div>
+
+          <div id="similar-panel" class="db-notice" style="flex-direction: column; align-items: stretch; gap: 8px;" hidden>
+            <strong style="font-size: 13px;">🔎 비슷한 과거 기록이 있어요</strong>
+            <ul id="similar-list" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px;"></ul>
+          </div>
+
+          <div class="db-field">
+            <label class="db-label" for="cause">원인</label>
+            <textarea class="db-textarea" id="cause" name="cause" rows="3" placeholder="왜 이 에러가 발생했는지"></textarea>
+          </div>
+        </div>
+        <div class="db-field">
+          <label class="db-label" id="solution-label" for="solution">해결 방법</label>
+          <textarea class="db-textarea" id="solution" name="solution" rows="3" placeholder="어떻게 해결했는지"></textarea>
+        </div>
+        <div class="db-field">
+          <label class="db-label" for="code_snippet">코드 조각</label>
+          <textarea class="db-textarea db-mono" id="code_snippet" name="code_snippet" rows="4" placeholder="해결에 쓴 코드를 붙여넣으세요 (선택)"></textarea>
+        </div>
+        <div class="db-field">
+          <label class="db-label" for="reference_link">참고 링크</label>
+          <input class="db-input" id="reference_link" name="reference_link" type="url" placeholder="https://... (선택)" />
+        </div>
+        <div class="db-field">
+          <label class="db-label" for="tech_stacks">기술 스택</label>
+          <input class="db-input" id="tech_stacks" name="tech_stacks" placeholder="쉼표로 구분: react, node.js" />
+        </div>
+        <div class="db-field">
+          <label class="db-label" for="tags">태그</label>
+          <input class="db-input" id="tags" name="tags" placeholder="쉼표로 구분: 비동기, 배포" />
+        </div>
+
+        <label id="is-resolved-row" class="db-checkbox-row">
+          <input id="is_resolved" name="is_resolved" type="checkbox" />
+          해결됨
+        </label>
+
+        <p id="error-text" class="db-error-text" style="margin: 0;" hidden></p>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px;">
+          <button type="submit" class="db-btn db-btn-primary">수정 저장</button>
+        </div>
+      </form>
+    </div>
+
+    <script type="module" src="../js/record-edit.js"></script>
+  </body>
+</html>
