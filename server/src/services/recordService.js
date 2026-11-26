@@ -7,14 +7,21 @@ function normalizeRecordType(value) {
   return value === 'note' ? 'note' : 'error';
 }
 
-// 목록 + 검색. q: 키워드, tag: 태그 이름, tech: 기술 스택 이름, type: 'error' | 'note', resolved: 'true' | 'false' (해결 여부 필터)
-export async function listRecords(userId, { q, tag, tech, type, resolved }) {
+// 목록 + 검색. q: 키워드, tag: 태그 이름, tech: 기술 스택 이름, type: 'error' | 'note',
+// project: 프로젝트 id ('none' 이면 미분류), resolved: 'true' | 'false' (해결 여부 필터)
+export async function listRecords(userId, { q, tag, tech, type, project, resolved }) {
   const where = ['r.user_id = ?'];
   const params = [userId];
 
   if (type === 'error' || type === 'note') {
     where.push('r.record_type = ?');
     params.push(type);
+  }
+  if (project === 'none') {
+    where.push('r.project_id IS NULL');
+  } else if (project) {
+    where.push('r.project_id = ?');
+    params.push(project);
   }
   if (q) {
     where.push('(r.title LIKE ? OR r.error_message LIKE ? OR r.cause LIKE ? OR r.solution LIKE ?)');

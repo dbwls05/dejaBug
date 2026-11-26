@@ -3,6 +3,7 @@
 import { request } from './api.js'
 import { getToken } from './auth.js'
 import { listGuestRecords } from './guestStore.js'
+import { listProjects } from './projects.js'
 import { renderNavbar } from './navbar.js'
 
 renderNavbar()
@@ -18,11 +19,22 @@ const searchForm = document.getElementById('search-form')
 const qInput = document.getElementById('q-input')
 const techInput = document.getElementById('tech-input')
 const tagInput = document.getElementById('tag-input')
+const projectSelect = document.getElementById('project-select')
 const typeSelect = document.getElementById('type-select')
 const resolvedSelect = document.getElementById('resolved-select')
 const errorText = document.getElementById('error-text')
 const recordsGrid = document.getElementById('records-grid')
 const emptyText = document.getElementById('empty-text')
+
+// 프로젝트 목록을 "전체 프로젝트" / "미분류" 뒤에 채워 넣는다
+listProjects().then((projects) => {
+  for (const p of projects) {
+    const option = document.createElement('option')
+    option.value = p.project_id
+    option.textContent = p.name
+    projectSelect.append(option)
+  }
+})
 
 const RESOLVED_ICON =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="var(--success)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>'
@@ -65,9 +77,15 @@ function renderCard(r) {
   card.append(top)
 
   if (r.project_name) {
-    const projectLabel = document.createElement('span')
+    const projectLabel = document.createElement('button')
     projectLabel.className = 'db-page-subtitle'
+    projectLabel.style.cssText = 'background: none; border: none; padding: 0; cursor: pointer; text-align: left; font-family: inherit;'
     projectLabel.textContent = `📁 ${r.project_name}`
+    projectLabel.addEventListener('click', (e) => {
+      e.stopPropagation()
+      projectSelect.value = r.project_id
+      load()
+    })
     card.append(projectLabel)
   }
 
@@ -125,6 +143,7 @@ async function load() {
   const q = qInput.value
   const tech = techInput.value
   const tag = tagInput.value
+  const project = projectSelect.value
   const type = typeSelect.value
   const resolved = resolvedSelect.value
 
@@ -135,11 +154,12 @@ async function load() {
       if (q) params.set('q', q)
       if (tech) params.set('tech', tech)
       if (tag) params.set('tag', tag)
+      if (project) params.set('project', project)
       if (type) params.set('type', type)
       if (resolved) params.set('resolved', resolved)
       renderRecords(await request(`/records?${params}`))
     } else {
-      renderRecords(listGuestRecords({ q, tech, tag, type, resolved }))
+      renderRecords(listGuestRecords({ q, tech, tag, project, type, resolved }))
     }
   } catch (err) {
     errorText.textContent = err.message
@@ -151,6 +171,7 @@ searchForm.addEventListener('submit', (e) => {
   e.preventDefault()
   load()
 })
+projectSelect.addEventListener('change', () => load())
 typeSelect.addEventListener('change', () => load())
 resolvedSelect.addEventListener('change', () => load())
 

@@ -58,10 +58,15 @@ function withProjectName(record, projects) {
   return { ...record, project_name: project ? project.name : null }
 }
 
-export function listGuestRecords({ q, tag, tech, type, resolved } = {}) {
+export function listGuestRecords({ q, tag, tech, type, project, resolved } = {}) {
   let records = readAll()
   if (type === 'error' || type === 'note') {
     records = records.filter((r) => (r.record_type || 'error') === type)
+  }
+  if (project === 'none') {
+    records = records.filter((r) => !r.project_id)
+  } else if (project) {
+    records = records.filter((r) => r.project_id === project)
   }
   if (q) {
     const needle = q.toLowerCase()
