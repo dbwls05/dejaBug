@@ -22,6 +22,11 @@
           <h1 id="record-title" style="margin: 0; font-size: 22px; font-weight: 500;"></h1>
           <span id="record-status" class="db-status"></span>
         </div>
+        <!-- 공개 범위 배지 + (남의 공개 기록일 때) 작성자 닉네임. 내용은 js/record-detail.js 의 render() 가 채운다 -->
+        <div class="db-meta-row">
+          <span id="visibility-badge" class="db-visibility" hidden></span>
+          <span id="author-label" hidden></span>
+        </div>
         <span id="project-label" class="db-page-subtitle" hidden></span>
         <div id="tech-stack-row" class="db-tag-row"></div>
         <div id="tag-row" class="db-tag-row"></div>

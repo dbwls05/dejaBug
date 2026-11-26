@@ -4,9 +4,9 @@ import { requireAuth } from '../middleware/auth.js';
 import * as projectController from '../controllers/projectController.js';
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireAuth); // 이 라우터의 모든 요청은 먼저 로그인 검사를 거친다
 
-router.get('/', projectController.list);
-router.post('/', projectController.create);
+router.get('/', projectController.list); // 내 프로젝트 목록
+router.post('/', projectController.create); // 새 프로젝트 만들기
 
 export default router;

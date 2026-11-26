@@ -21,11 +21,15 @@ app.get('/api/health', async (req, res) => {
   res.json({ message: 'ok', data: { db: true } });
 });
 
+// 주소 앞부분(/api/auth 등)으로 어떤 라우터가 요청을 받을지 나눈다.
+// 예: POST /api/records 요청은 recordRoutes 안의 라우트들로 전달된다.
 app.use('/api/auth', authRoutes);
 app.use('/api/records', recordRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/stats', statsRoutes);
 
+// 에러 핸들러는 express 의 규칙상 (err, req, res, next) 4개 인자를 받는 미들웨어인데,
+// 반드시 모든 라우트를 등록한 "다음"에 와야 그 라우트들에서 던진 에러를 받을 수 있다.
 app.use(errorHandler); // 반드시 라우트들 뒤에 둔다
 
 export default app;

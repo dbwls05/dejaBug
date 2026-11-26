@@ -21,6 +21,8 @@
         <div class="db-card">
           <h2 style="margin: 0; font-size: 16px; font-weight: 600;">태그별 기록 수</h2>
           <div id="tag-bars" style="display: flex; flex-direction: column; gap: 12px;"></div>
+          <!-- 태그가 5개보다 많을 때만 보이는 버튼. 누를 때마다 "나머지 펼치기 ↔ 접기" 를 오간다 (stats.js 참고) -->
+          <button type="button" id="tag-more-btn" class="db-btn db-btn-outline db-btn-sm" style="align-self: flex-start;" aria-expanded="false" hidden></button>
         </div>
 
         <div class="db-card">

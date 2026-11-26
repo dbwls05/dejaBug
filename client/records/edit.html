@@ -42,7 +42,7 @@
         </div>
         <div class="db-field">
           <label class="db-label" for="title">제목</label>
-          <input class="db-input" id="title" name="title" placeholder="예: CORS 에러 — Access-Control-Allow-Origin 없음" />
+          <input class="db-input" id="title" name="title" placeholder="예: Cannot read properties of null 오류" />
         </div>
         <div id="error-only-fields" style="display: flex; flex-direction: column; gap: 18px;">
           <div class="db-field">
@@ -60,7 +60,19 @@
             <textarea class="db-textarea" id="cause" name="cause" rows="3" placeholder="왜 이 에러가 발생했는지"></textarea>
           </div>
         </div>
-        <div class="db-field">
+        <!-- 해결 여부 ON/OFF 토글 — 새 기록 화면과 같은 구조/동작 (js/recordForm.js). 기존 기록의 is_resolved 값으로 채워진다 -->
+        <div id="is-resolved-row" class="db-field">
+          <span class="db-label">해결 여부</span>
+          <label class="db-toggle-row">
+            <span class="db-toggle">
+              <input id="is_resolved" name="is_resolved" type="checkbox" role="switch" />
+              <span class="db-toggle-track"><span class="db-toggle-thumb"></span></span>
+            </span>
+            <span id="is-resolved-state" class="db-toggle-state">OFF · 해결되지 않음</span>
+          </label>
+        </div>
+        <!-- 해결 방법: 토글이 OFF 면 숨김 + 입력 불가. OFF 로 바꿔 저장하면 기존 내용도 비워진다 -->
+        <div id="solution-field" class="db-field">
           <label class="db-label" id="solution-label" for="solution">해결 방법</label>
           <textarea class="db-textarea" id="solution" name="solution" rows="3" placeholder="어떻게 해결했는지"></textarea>
         </div>
@@ -81,10 +93,15 @@
           <input class="db-input" id="tags" name="tags" placeholder="쉼표로 구분: 비동기, 배포" />
         </div>
 
-        <label id="is-resolved-row" class="db-checkbox-row">
-          <input id="is_resolved" name="is_resolved" type="checkbox" />
-          해결됨
-        </label>
+        <!-- 공개 범위: 기존 기록의 is_public 값으로 채워지고, 바꿔서 저장하면 바로 다른 사용자에게 보이거나 숨겨진다 -->
+        <div id="visibility-field" class="db-field">
+          <span class="db-label">공개 범위</span>
+          <div class="db-auth-tabs">
+            <button type="button" id="visibility-private" class="db-auth-tab active">🔒 나만보기</button>
+            <button type="button" id="visibility-public" class="db-auth-tab">🌐 전체공개</button>
+          </div>
+          <span id="visibility-hint" class="db-page-subtitle" style="font-size: 12px;">나만 볼 수 있어요.</span>
+        </div>
 
         <p id="error-text" class="db-error-text" style="margin: 0;" hidden></p>
 

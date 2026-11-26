@@ -4,9 +4,14 @@ import { request } from './api.js'
 import { getToken } from './auth.js'
 import { isGuestId, getGuestRecord, addGuestEncounter, deleteGuestRecord } from './guestStore.js'
 import { renderNavbar } from './navbar.js'
+// hljs(코드 하이라이트), marked(마크다운 → HTML), DOMPurify(HTML 정제) 는 npm 으로 설치한 게
+// 아니라 detail.html 에서 <script> 태그로 CDN 을 불러온 라이브러리라서, import 대신
+// window.hljs / window.marked / window.DOMPurify 로 접근한다 (아래 코드에서 사용).
 
 renderNavbar()
 
+// 주소가 detail.html?id=7 처럼 쿼리스트링으로 id 를 넘겨준다 (페이지 자체는 하나뿐이고,
+// 어떤 기록을 보여줄지만 주소로 구분한다)
 const id = new URLSearchParams(window.location.search).get('id')
 const guest = isGuestId(id)
 
@@ -36,8 +41,13 @@ function renderMarkdown(el, text) {
   el.innerHTML = window.DOMPurify.sanitize(window.marked.parse(text))
 }
 
+// 지금 화면에 보여주고 있는 기록을 기억해 둔다. "또 만났다"로 다시 그릴 때나
+// "내보내기" 버튼을 누를 때 서버에 다시 요청하지 않고 이 값을 그대로 쓴다.
 let currentRecord = null
 
+// 기록 데이터 하나를 받아서 화면의 모든 부분(제목, 상태 배지, 태그/기술스택, 본문,
+// 코드 조각, 참고 링크, 다시 만난 기록)을 채워 넣는다. load()/encounter 처리/수정 후 등
+// "기록을 다시 보여줘야 하는" 모든 상황에서 이 함수 하나만 부르면 된다.
 function render(record) {
   currentRecord = record
   loadingText.hidden = true
@@ -93,6 +103,32 @@ function render(record) {
 
   document.getElementById('guest-notice').hidden = !guest
 
+  // 이 기록이 지금 보는 사람의 것인지.
+  // - 게스트 기록(id 가 "guest-..."): 이 브라우저에만 있으니 볼 수 있는 사람 = 작성자 본인이라 항상 true.
+  // - 서버 기록: 서버(recordService.getRecord)가 로그인한 사용자와 작성자를 비교해서 is_mine 으로 알려준다.
+  //   (화면에서 직접 비교하지 않는 이유: 브라우저는 자기 user_id 를 모르고, 토큰만 들고 있기 때문)
+  const isMine = guest || !!record.is_mine
+
+  // 공개 범위 배지. 게스트 기록은 공개라는 개념이 없어서 배지를 숨긴다.
+  const visibilityBadge = document.getElementById('visibility-badge')
+  visibilityBadge.hidden = guest
+  visibilityBadge.className = `db-visibility ${record.is_public ? 'db-visibility-public' : ''}`
+  visibilityBadge.textContent = record.is_public ? '🌐 전체공개' : '🔒 나만보기'
+
+  // 남의 전체공개 기록을 보고 있다면 누가 쓴 기록인지 보여준다 (내 기록이면 숨김).
+  // 닉네임은 다른 사용자가 정한 값이라 textContent 로 넣어서 HTML 로 해석되지 않게 한다.
+  const authorLabel = document.getElementById('author-label')
+  authorLabel.hidden = isMine
+  authorLabel.textContent = isMine ? '' : `✍️ ${record.author_nickname}님의 기록`
+
+  // 수정/삭제/"또 만났다"는 작성자만 할 수 있으므로 남의 기록에서는 버튼을 숨긴다.
+  // 버튼을 숨기는 건 화면 편의일 뿐이고, 진짜 보안은 서버가 담당한다 —
+  // 누가 버튼을 강제로 띄워서 요청을 보내도 서버가 WHERE user_id = ? 조건으로 404 를 돌려준다.
+  // "내보내기"는 화면에 보이는 내용을 파일로 저장할 뿐이라 남의 공개 기록에서도 그대로 둔다.
+  document.getElementById('edit-link').hidden = !isMine
+  document.getElementById('delete-btn').hidden = !isMine
+  document.getElementById('encounter-btn').hidden = !isMine
+
   document.getElementById('error-message-text').textContent = record.error_message
   renderMarkdown(document.getElementById('cause-text'), record.cause)
   renderMarkdown(document.getElementById('solution-text'), record.solution)
@@ -125,6 +161,8 @@ function render(record) {
   document.getElementById('edit-link').href = `edit.html?id=${id}`
 }
 
+// 기록을 불러와서 render() 에 넘긴다. 게스트/서버 분기와 "서버 기록인데 로그인 안 됨" 케이스를
+// 여기서 전부 처리하므로, 이후 코드는 이 함수를 다시 부르기만 하면 최신 상태로 갱신된다.
 async function load() {
   if (guest) {
     try {
@@ -134,15 +172,15 @@ async function load() {
     }
     return
   }
-  // 서버에 있는 기록인데 로그인이 안 돼 있으면 볼 수 없다
-  if (!getToken()) {
-    window.location.href = '../login.html'
-    return
-  }
+  // 서버 기록은 로그인 여부와 상관없이 요청한다. (예전에는 로그인 안 했으면 바로 로그인 화면으로 보냈지만,
+  // 이제 게스트도 전체공개 기록은 볼 수 있어야 하므로 그 강제 이동을 없앴다)
+  //   - 전체공개 기록 또는 내 기록 → 서버가 내용을 돌려줘서 그대로 보여준다
+  //   - 남의 비공개 기록 / 없는 기록 → 서버가 404 를 돌려주고, request() 가 에러를 던져서 catch 로 온다
   try {
     render(await request(`/records/${id}`))
   } catch (err) {
-    showError(err.message)
+    // 게스트라면 "내 비공개 기록인데 로그인을 안 해서 못 보는" 경우일 수도 있으니 안내를 덧붙인다
+    showError(getToken() ? err.message : `${err.message} 비공개 기록이라면 로그인 후 확인해 주세요.`)
   }
 }
 
@@ -163,7 +201,8 @@ document.getElementById('encounter-btn').addEventListener('click', async () => {
   }
 })
 
-// 기록 하나를 마크다운 파일로 만들어 내려받는다
+// 기록 하나를 마크다운 문서 텍스트로 조립한다. 줄 배열(lines)에 순서대로 push 한 뒤
+// 마지막에 '\n' 으로 합치는 방식 — 조건에 따라 섹션을 넣고 빼기가 문자열 이어붙이기보다 깔끔하다.
 function buildMarkdown(record) {
   const isNote = record.record_type === 'note'
   const lines = [`# ${record.title}`, '']
@@ -193,12 +232,17 @@ function buildMarkdown(record) {
   return lines.join('\n')
 }
 
+// "내보내기" 버튼: 서버에 아무것도 요청하지 않고, 브라우저 안에서 바로 .md 파일을 만들어 받는다.
+// Blob 으로 텍스트를 파일처럼 감싸고, URL.createObjectURL 로 그 파일을 가리키는 임시 주소를 만든 뒤,
+// 화면에 보이지 않는 <a download> 를 하나 만들어 클릭한 것처럼 흉내 내면 다운로드가 시작된다.
+// 다 쓰고 나면 revokeObjectURL 로 임시 주소를 해제해서 메모리에 계속 남지 않게 한다.
 document.getElementById('export-btn').addEventListener('click', () => {
   if (!currentRecord) return
   const blob = new Blob([buildMarkdown(currentRecord)], { type: 'text/markdown;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
+  // 파일 이름에 못 쓰는 문자(\ / : * ? " < > |)는 밑줄로 바꿔서 저장 에러를 막는다
   a.download = `${currentRecord.title.replace(/[\\/:*?"<>|]/g, '_') || 'record'}.md`
   a.click()
   URL.revokeObjectURL(url)

@@ -11,9 +11,12 @@ export async function listProjects(userId) {
 }
 
 export async function createProject(userId, name) {
+  // 앞뒤 공백만 있는 이름("   ")이나 빈 문자열을 걸러낸다
   const trimmed = (name || '').trim();
   if (!trimmed) throw httpError(400, '프로젝트 이름을 입력하세요.');
 
+  // schema.sql 에 UNIQUE(user_id, name) 제약이 있긴 하지만, 그 에러 메시지를 그대로 보여주는
+  // 대신 미리 조회해서 우리가 원하는 메시지로 409(Conflict)를 응답한다.
   const [exist] = await pool.query('SELECT project_id FROM projects WHERE user_id = ? AND name = ?', [userId, trimmed]);
   if (exist.length > 0) throw httpError(409, '이미 있는 프로젝트 이름입니다.');
 

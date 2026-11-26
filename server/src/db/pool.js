@@ -10,6 +10,6 @@ export const pool = mysql.createPool({
   password: env.db.password,
   database: env.db.database,
   charset: 'utf8mb4', // 한글·이모지 저장을 위해
-  waitForConnections: true,
-  connectionLimit: 10,
+  waitForConnections: true, // 놀고 있는 연결이 없으면 에러 대신 "빌 때까지" 기다린다
+  connectionLimit: 10, // 풀에 동시에 유지할 연결 최대 개수
 });

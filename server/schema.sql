@@ -35,28 +35,12 @@ CREATE TABLE IF NOT EXISTS records (
   code_snippet   TEXT,                            -- 참고용 코드 조각
   reference_link VARCHAR(500),                     -- 참고한 문서/이슈 링크
   is_resolved    BOOLEAN NOT NULL DEFAULT FALSE,
+  is_public      BOOLEAN NOT NULL DEFAULT FALSE,  -- TRUE: 전체공개(다른 사용자/게스트도 열람), FALSE: 나만보기
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
   FOREIGN KEY (project_id) REFERENCES projects(project_id) ON DELETE SET NULL -- 프로젝트를 지워도 기록은 남고 미분류로 빠진다
 );
-
--- 이 schema.sql 을 처음 실행한 뒤 project_id 기능이 추가된 경우에만 필요.
--- records 테이블에 이미 project_id 컬럼이 있다면 아래 줄은 에러가 나는데, 무시해도 된다.
-ALTER TABLE records
-  ADD COLUMN project_id INT NULL AFTER user_id,
-  ADD FOREIGN KEY (project_id) REFERENCES projects(project_id) ON DELETE SET NULL;
-
--- 이 schema.sql 을 처음 실행한 뒤 code_snippet/reference_link 기능이 추가된 경우에만 필요.
--- records 테이블에 이미 두 컬럼이 있다면 아래 줄은 에러가 나는데, 무시해도 된다.
-ALTER TABLE records
-  ADD COLUMN code_snippet TEXT NULL AFTER solution,
-  ADD COLUMN reference_link VARCHAR(500) NULL AFTER code_snippet;
-
--- 이 schema.sql 을 처음 실행한 뒤 record_type(명령어/팁 노트) 기능이 추가된 경우에만 필요.
--- records 테이블에 이미 record_type 컬럼이 있다면 아래 줄은 에러가 나는데, 무시해도 된다.
-ALTER TABLE records
-  ADD COLUMN record_type ENUM('error', 'note') NOT NULL DEFAULT 'error' AFTER project_id;
 
 -- 태그 (사용자별)
 CREATE TABLE IF NOT EXISTS tags (
@@ -102,3 +86,15 @@ CREATE TABLE IF NOT EXISTS encounters (
   memo           VARCHAR(255),
   FOREIGN KEY (record_id) REFERENCES records(record_id) ON DELETE CASCADE
 );
+
+-- 마이그레이션: is_public 이 생기기 전에 만든 DB 에도 컬럼을 추가한다.
+-- MySQL 은 ADD COLUMN IF NOT EXISTS 를 지원하지 않아서, 컬럼이 없을 때만 ALTER 를 실행하도록 직접 확인한다.
+-- 이미 있으면 아무 일도 하지 않고, 기존 기록은 DEFAULT FALSE 로 전부 "나만보기"가 된다.
+SET @has_is_public := (SELECT COUNT(*) FROM information_schema.COLUMNS
+                        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'records' AND COLUMN_NAME = 'is_public');
+SET @migrate_sql := IF(@has_is_public = 0,
+  'ALTER TABLE records ADD COLUMN is_public BOOLEAN NOT NULL DEFAULT FALSE AFTER is_resolved',
+  'SELECT 1');
+PREPARE migrate_stmt FROM @migrate_sql;
+EXECUTE migrate_stmt;
+DEALLOCATE PREPARE migrate_stmt;
