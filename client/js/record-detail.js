@@ -26,7 +26,20 @@ function showError(message) {
   errorText.textContent = message
 }
 
+// 마크다운 텍스트를 HTML로 바꿔서 넣는다. marked 로 변환한 뒤 DOMPurify 로 정제해서
+// 사용자가 입력한 텍스트에 악성 스크립트가 섞여 있어도 안전하게 보여준다.
+function renderMarkdown(el, text) {
+  if (!text) {
+    el.textContent = ''
+    return
+  }
+  el.innerHTML = window.DOMPurify.sanitize(window.marked.parse(text))
+}
+
+let currentRecord = null
+
 function render(record) {
+  currentRecord = record
   loadingText.hidden = true
   errorText.hidden = true
   detailContent.hidden = false
@@ -81,11 +94,16 @@ function render(record) {
   document.getElementById('guest-notice').hidden = !guest
 
   document.getElementById('error-message-text').textContent = record.error_message
-  document.getElementById('cause-text').textContent = record.cause
-  document.getElementById('solution-text').textContent = record.solution
+  renderMarkdown(document.getElementById('cause-text'), record.cause)
+  renderMarkdown(document.getElementById('solution-text'), record.solution)
 
   document.getElementById('code-section').hidden = !record.code_snippet
-  document.getElementById('code-snippet-text').textContent = record.code_snippet || ''
+  const codeEl = document.getElementById('code-snippet-text')
+  codeEl.textContent = record.code_snippet || ''
+  codeEl.removeAttribute('data-highlighted') // 다시 렌더링할 때 hljs 가 "이미 했음"으로 건너뛰지 않도록
+  if (record.code_snippet && window.hljs) {
+    window.hljs.highlightElement(codeEl)
+  }
 
   document.getElementById('reference-section').hidden = !record.reference_link
   const referenceLink = document.getElementById('reference-link-text')
@@ -143,6 +161,47 @@ document.getElementById('encounter-btn').addEventListener('click', async () => {
   } catch (err) {
     showError(err.message)
   }
+})
+
+// 기록 하나를 마크다운 파일로 만들어 내려받는다
+function buildMarkdown(record) {
+  const isNote = record.record_type === 'note'
+  const lines = [`# ${record.title}`, '']
+
+  lines.push(isNote ? '_명령어 · 팁_' : `상태: ${record.is_resolved ? '해결됨' : '미해결'}`)
+  if (record.project_name) lines.push(`프로젝트: ${record.project_name}`)
+  if (record.tech_stacks.length > 0) lines.push(`기술 스택: ${record.tech_stacks.join(', ')}`)
+  if (record.tags.length > 0) lines.push(`태그: ${record.tags.map((t) => `#${t}`).join(' ')}`)
+  lines.push('')
+
+  if (!isNote) {
+    if (record.error_message) lines.push('## 에러 메시지', '```', record.error_message, '```', '')
+    if (record.cause) lines.push('## 원인', record.cause, '')
+  }
+
+  lines.push(`## ${isNote ? '내용' : '해결 방법'}`, record.solution || '', '')
+
+  if (record.code_snippet) lines.push('## 코드 조각', '```', record.code_snippet, '```', '')
+  if (record.reference_link) lines.push('## 참고 링크', record.reference_link, '')
+
+  if (!isNote && record.encounters.length > 0) {
+    lines.push(`## 다시 만난 기록 (${record.encounters.length}회)`)
+    for (const e of record.encounters) lines.push(`- ${new Date(e.encountered_at).toLocaleString()}`)
+    lines.push('')
+  }
+
+  return lines.join('\n')
+}
+
+document.getElementById('export-btn').addEventListener('click', () => {
+  if (!currentRecord) return
+  const blob = new Blob([buildMarkdown(currentRecord)], { type: 'text/markdown;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${currentRecord.title.replace(/[\\/:*?"<>|]/g, '_') || 'record'}.md`
+  a.click()
+  URL.revokeObjectURL(url)
 })
 
 document.getElementById('delete-btn').addEventListener('click', async () => {

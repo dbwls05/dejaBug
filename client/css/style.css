@@ -524,3 +524,36 @@ textarea {
   left: 0;
   color: var(--primary);
 }
+
+/* 원인/해결 방법(마크다운으로 렌더링된 내용)의 기본 요소 스타일 */
+.db-markdown p {
+  margin: 0 0 10px;
+}
+.db-markdown p:last-child {
+  margin-bottom: 0;
+}
+.db-markdown ul,
+.db-markdown ol {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+.db-markdown a {
+  color: var(--primary);
+}
+.db-markdown code {
+  background: var(--surface-strong);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+.db-markdown pre {
+  background: var(--surface-strong);
+  padding: 12px;
+  border-radius: var(--radius-md);
+  overflow: auto;
+}
+.db-markdown pre code {
+  background: transparent;
+  padding: 0;
+}
