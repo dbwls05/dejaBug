@@ -45,6 +45,12 @@ function renderMarkdown(el, text) {
 // "내보내기" 버튼을 누를 때 서버에 다시 요청하지 않고 이 값을 그대로 쓴다.
 let currentRecord = null
 
+// "다시 만남" 한 건을 "시각 — 메모" 형태의 글자로 만든다 (메모가 없으면 시각만)
+function encounterText(e) {
+  const time = new Date(e.encountered_at).toLocaleString()
+  return e.memo ? `${time} — ${e.memo}` : time
+}
+
 // 기록 데이터 하나를 받아서 화면의 모든 부분(제목, 상태 배지, 태그/기술스택, 본문,
 // 코드 조각, 참고 링크, 다시 만난 기록)을 채워 넣는다. load()/encounter 처리/수정 후 등
 // "기록을 다시 보여줘야 하는" 모든 상황에서 이 함수 하나만 부르면 된다.
@@ -69,6 +75,13 @@ function render(record) {
   document.getElementById('error-only-section').hidden = isNote
   document.getElementById('encounter-section').hidden = isNote
   document.getElementById('solution-heading').textContent = isNote ? '내용' : '해결 방법'
+
+  // 작성 시각과 마지막 수정 시각. 한 번도 수정하지 않은 기록은 작성 시각만 보여준다.
+  const dates = [`작성 ${new Date(record.created_at).toLocaleString()}`]
+  if (record.updated_at && record.updated_at !== record.created_at) {
+    dates.push(`마지막 수정 ${new Date(record.updated_at).toLocaleString()}`)
+  }
+  document.getElementById('date-label').textContent = dates.join(' · ')
 
   const projectLabel = document.getElementById('project-label')
   projectLabel.hidden = !record.project_name
@@ -128,6 +141,7 @@ function render(record) {
   document.getElementById('edit-link').hidden = !isMine
   document.getElementById('delete-btn').hidden = !isMine
   document.getElementById('encounter-btn').hidden = !isMine
+  document.getElementById('encounter-memo').hidden = !isMine
 
   document.getElementById('error-message-text').textContent = record.error_message
   renderMarkdown(document.getElementById('cause-text'), record.cause)
@@ -154,7 +168,8 @@ function render(record) {
     const li = document.createElement('li')
     li.style.fontSize = '14px'
     li.style.color = 'var(--muted)'
-    li.textContent = new Date(e.encountered_at).toLocaleString()
+    // 메모는 사용자가 입력한 값이라 textContent 로 넣는다
+    li.textContent = encounterText(e)
     list.append(li)
   }
 
@@ -185,16 +200,20 @@ async function load() {
 }
 
 document.getElementById('encounter-btn').addEventListener('click', async () => {
+  const memoInput = document.getElementById('encounter-memo')
+  const memo = memoInput.value.trim()
   if (guest) {
     try {
-      render(addGuestEncounter(id))
+      render(addGuestEncounter(id, memo))
+      memoInput.value = ''
     } catch (err) {
       showError(err.message)
     }
     return
   }
   try {
-    await request(`/records/${id}/encounters`, { method: 'POST', body: {} })
+    await request(`/records/${id}/encounters`, { method: 'POST', body: { memo } })
+    memoInput.value = ''
     await load() // 횟수를 다시 불러와 화면을 갱신한다
   } catch (err) {
     showError(err.message)
@@ -225,7 +244,7 @@ function buildMarkdown(record) {
 
   if (!isNote && record.encounters.length > 0) {
     lines.push(`## 다시 만난 기록 (${record.encounters.length}회)`)
-    for (const e of record.encounters) lines.push(`- ${new Date(e.encountered_at).toLocaleString()}`)
+    for (const e of record.encounters) lines.push(`- ${encounterText(e)}`)
     lines.push('')
   }
 

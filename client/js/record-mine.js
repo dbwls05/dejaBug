@@ -6,7 +6,7 @@
 //   2) "공개 범위" 필터가 하나 더 있다
 //   3) 맨 위에 개수 요약(해결/미해결, 전체공개/나만보기)을 보여준다
 import { request } from './api.js'
-import { getToken } from './auth.js'
+import { getToken, logout } from './auth.js'
 import { listProjects } from './projects.js'
 import { renderNavbar } from './navbar.js'
 import { renderRecordCard } from './recordCard.js'
@@ -35,7 +35,21 @@ const recordsGrid = document.getElementById('records-grid')
 const emptyText = document.getElementById('empty-text')
 
 // 내 프로젝트 목록을 "전체 프로젝트" / "미분류" 옵션 뒤에 채워 넣는다
+// (선택한 프로젝트의 생성일을 보여주려고 목록을 myProjects 에 기억해 둔다)
+let myProjects = []
+const projectInfo = document.getElementById('project-info')
+
+function renderProjectInfo() {
+  const project = myProjects.find((p) => String(p.project_id) === projectSelect.value)
+  projectInfo.hidden = !project
+  if (project) {
+    document.getElementById('project-info-text').textContent =
+      `📁 ${project.name} · ${new Date(project.created_at).toLocaleDateString()} 생성`
+  }
+}
+
 listProjects().then((projects) => {
+  myProjects = projects
   for (const p of projects) {
     const option = document.createElement('option')
     option.value = p.project_id
@@ -97,6 +111,7 @@ async function load() {
     if (value) params.set(key, value)
   }
 
+  renderProjectInfo()
   errorText.hidden = true
   try {
     renderRecords(await request(`/records/mine?${params}`))
@@ -114,6 +129,49 @@ searchForm.addEventListener('submit', (e) => {
 // 드롭다운 필터들은 값을 고르는 즉시 바로 다시 불러온다 (검색 버튼을 따로 안 눌러도 되게)
 for (const select of [projectSelect, typeSelect, resolvedSelect, visibilitySelect]) {
   select.addEventListener('change', () => load())
+}
+
+// 프로젝트 삭제: 기록은 남고 미분류가 된다. 삭제 후에는 전체 목록을 다시 보여준다.
+document.getElementById('project-delete-btn').addEventListener('click', async () => {
+  const id = projectSelect.value
+  if (!confirm('프로젝트를 삭제할까요? 소속 기록은 지워지지 않고 미분류가 됩니다.')) return
+  try {
+    await request(`/projects/${id}`, { method: 'DELETE' })
+    myProjects = myProjects.filter((p) => String(p.project_id) !== id)
+    projectSelect.querySelector(`option[value="${id}"]`).remove()
+    projectSelect.value = ''
+    await load()
+  } catch (err) {
+    errorText.textContent = err.message
+    errorText.hidden = false
+  }
+})
+
+// 회원 탈퇴: 서버가 비밀번호를 다시 확인하고, 성공하면 로그아웃한다
+document.getElementById('withdraw-form').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  if (!confirm('정말 탈퇴할까요? 내 기록과 프로젝트가 모두 삭제되고 되돌릴 수 없습니다.')) return
+  const withdrawError = document.getElementById('withdraw-error')
+  withdrawError.hidden = true
+  try {
+    const password = document.getElementById('withdraw-password').value
+    await request('/auth/me', { method: 'DELETE', body: { password } })
+    logout()
+    window.location.href = 'login.html'
+  } catch (err) {
+    withdrawError.textContent = err.message
+    withdrawError.hidden = false
+  }
+})
+
+// 계정 정보(이메일, 가입일)를 보여준다
+if (getToken()) {
+  request('/auth/me')
+    .then((me) => {
+      document.getElementById('account-info').textContent =
+        `${me.nickname} (${me.email}) · ${new Date(me.created_at).toLocaleDateString()} 가입`
+    })
+    .catch(() => {}) // 계정 정보를 못 불러와도 기록 목록은 그대로 쓸 수 있다
 }
 
 // 로그인한 경우에만 첫 목록을 불러온다 (게스트는 위에서 로그인 화면으로 넘어가는 중)

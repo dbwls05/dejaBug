@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS record_tags (
   FOREIGN KEY (tag_id)    REFERENCES tags(tag_id)       ON DELETE CASCADE
 );
 
--- 기술 스택 (사용자별). 태그와 별도로 관리해서 "어떤 기술에서 에러가 많이 나는지" 를 따로 집계할 수 있다
+-- 기술 스택 (사용자별). 태그와 별도로 관리해서 검색/필터에서 태그와 구분해 쓴다
 CREATE TABLE IF NOT EXISTS tech_stacks (
   tech_stack_id INT AUTO_INCREMENT PRIMARY KEY,
   user_id       INT NOT NULL,

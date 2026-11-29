@@ -57,6 +57,12 @@
         <button type="submit" class="db-btn db-btn-pill" style="background: var(--primary); color: var(--on-primary);">검색</button>
       </form>
 
+      <!-- 프로젝트 필터에서 프로젝트를 하나 고르면 생성일과 삭제 버튼이 나온다 -->
+      <div id="project-info" class="db-meta-row" hidden>
+        <span id="project-info-text"></span>
+        <button type="button" id="project-delete-btn" class="db-btn db-btn-danger db-btn-sm">프로젝트 삭제</button>
+      </div>
+
       <p id="error-text" class="db-error-text" hidden></p>
 
       <div id="records-grid" class="db-grid"></div>
@@ -64,6 +70,17 @@
       <p id="empty-text" class="db-page-subtitle" hidden>
         기록이 없습니다. <a href="records/new.html">새 기록</a>을 작성해보세요.
       </p>
+
+      <!-- 계정 정보와 회원 탈퇴. js/record-mine.js 가 처리한다 -->
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <div style="height: 1px; background: var(--hairline-soft);"></div>
+        <p id="account-info" class="db-page-subtitle"></p>
+        <form id="withdraw-form" style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <input id="withdraw-password" type="password" class="db-input" style="width: auto;" placeholder="탈퇴 확인용 비밀번호" autocomplete="current-password" required />
+          <button type="submit" class="db-btn db-btn-danger db-btn-sm">회원 탈퇴</button>
+        </form>
+        <p id="withdraw-error" class="db-error-text" hidden></p>
+      </div>
     </div>
 
     <script type="module" src="js/record-mine.js"></script>

@@ -158,6 +158,7 @@ export function createGuestRecord(body) {
     encounters: [],
     created_at: new Date().toISOString(),
   }
+  record.updated_at = record.created_at
   records.push(record)
   writeAll(records)
   return record
@@ -180,6 +181,7 @@ export function updateGuestRecord(id, body) {
     is_resolved: !!body.is_resolved,
     tags: body.tags || [],
     tech_stacks: body.tech_stacks || [],
+    updated_at: new Date().toISOString(),
   }
   writeAll(records)
   return records[idx]
@@ -192,11 +194,11 @@ export function deleteGuestRecord(id) {
 // "또 만났다" 버튼: 이 기록의 encounters 배열 맨 앞에 새 항목을 하나 추가하고 저장한다.
 // (서버 쪽은 별도의 encounters 테이블에 INSERT 하지만, 게스트 쪽은 기록 객체 안에
 // 배열로 직접 들고 있다는 점만 다르고 "횟수 = 배열 길이"로 세는 방식은 동일하다)
-export function addGuestEncounter(id) {
+export function addGuestEncounter(id, memo) {
   const records = readAll()
   const record = records.find((r) => r.record_id === id)
   if (!record) throw new Error('게스트 기록을 찾을 수 없습니다.')
-  record.encounters.unshift({ encounter_id: `enc-${Date.now()}`, encountered_at: new Date().toISOString() })
+  record.encounters.unshift({ encounter_id: `enc-${Date.now()}`, encountered_at: new Date().toISOString(), memo: memo || null })
   writeAll(records)
   return withProjectName({ ...record, record_type: record.record_type || 'error', tech_stacks: record.tech_stacks || [] }, readProjects())
 }
@@ -254,10 +256,10 @@ export async function syncGuestRecordsToServer(request) {
         tech_stacks: r.tech_stacks || [],
       },
     })
-    // 게스트일 때 쌓인 "또 만났다" 횟수만큼, 서버에도 encounters 를 그 개수만큼 그대로 추가한다.
-    // (_ 는 배열 요소 자체는 안 쓰고 그냥 "횟수만큼 반복"하려고 꺼낸 변수)
-    for (const _ of r.encounters) {
-      await request(`/records/${saved.record_id}/encounters`, { method: 'POST', body: {} })
+    // 게스트일 때 쌓인 "또 만났다"를 메모와 함께 서버의 encounters 에 추가한다.
+    // 배열은 최신순이라, 오래된 것부터 저장하려고 복사본을 뒤집어서 보낸다.
+    for (const e of [...r.encounters].reverse()) {
+      await request(`/records/${saved.record_id}/encounters`, { method: 'POST', body: { memo: e.memo } })
     }
   }
   // 전부 서버로 옮겼으니 이 브라우저에 남아 있던 게스트 데이터는 비운다

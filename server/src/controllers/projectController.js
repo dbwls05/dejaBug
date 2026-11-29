@@ -12,3 +12,9 @@ export async function create(req, res) {
   const data = await projectService.createProject(req.userId, req.body.name);
   res.status(201).json({ message: '프로젝트 생성', data });
 }
+
+// DELETE /api/projects/:id
+export async function remove(req, res) {
+  await projectService.deleteProject(req.userId, req.params.id);
+  res.json({ message: '프로젝트 삭제', data: null });
+}

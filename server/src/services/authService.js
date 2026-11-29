@@ -41,3 +41,21 @@ export async function login({ email, password }) {
   const token = jwt.sign({ userId: user.user_id }, env.jwt.secret, { expiresIn: env.jwt.expiresIn });
   return { token, nickname: user.nickname };
 }
+
+// 내 계정 정보. password_hash 는 내보내지 않는다.
+export async function getMe(userId) {
+  const [rows] = await pool.query('SELECT email, nickname, created_at FROM users WHERE user_id = ?', [userId]);
+  if (rows.length === 0) throw httpError(404, '회원을 찾을 수 없습니다.');
+  return rows[0];
+}
+
+// 회원 탈퇴. 비밀번호를 한 번 더 확인한 뒤 users 행을 지운다.
+// 이 회원의 프로젝트/기록/태그/기술 스택/다시 만남은 schema.sql 의 ON DELETE CASCADE 로 함께 삭제된다.
+export async function deleteAccount(userId, password) {
+  const [rows] = await pool.query('SELECT password_hash FROM users WHERE user_id = ?', [userId]);
+  if (rows.length === 0) throw httpError(404, '회원을 찾을 수 없습니다.');
+  if (!(await bcrypt.compare(password || '', rows[0].password_hash))) {
+    throw httpError(400, '비밀번호가 올바르지 않습니다.');
+  }
+  await pool.query('DELETE FROM users WHERE user_id = ?', [userId]);
+}

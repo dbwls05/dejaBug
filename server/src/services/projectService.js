@@ -4,7 +4,7 @@ import { httpError } from '../middleware/errorHandler.js';
 
 export async function listProjects(userId) {
   const [rows] = await pool.query(
-    'SELECT project_id, name FROM projects WHERE user_id = ? ORDER BY name',
+    'SELECT project_id, name, created_at FROM projects WHERE user_id = ? ORDER BY name',
     [userId]
   );
   return rows;
@@ -22,4 +22,10 @@ export async function createProject(userId, name) {
 
   const [result] = await pool.query('INSERT INTO projects (user_id, name) VALUES (?, ?)', [userId, trimmed]);
   return { project_id: result.insertId, name: trimmed };
+}
+
+// 프로젝트 삭제 (본인 것만). 소속 기록은 지워지지 않고, schema.sql 의 ON DELETE SET NULL 로 미분류가 된다.
+export async function deleteProject(userId, projectId) {
+  const [result] = await pool.query('DELETE FROM projects WHERE project_id = ? AND user_id = ?', [projectId, userId]);
+  if (result.affectedRows === 0) throw httpError(404, '프로젝트를 찾을 수 없습니다.');
 }

@@ -373,7 +373,7 @@ export function updateRecord(userId, recordId, body) {
     // 수정 화면에서 공개 범위를 바꾸면 여기서 is_public 이 바뀌고, 그 즉시 홈 피드/상세 조회 권한에 반영된다.
     // WHERE 에 user_id = ? 를 같이 걸어서, 남의 기록(전체공개여도)은 절대 수정되지 않는다.
     const [result] = await conn.query(
-      `UPDATE records SET title = ?, record_type = ?, error_message = ?, cause = ?, solution = ?, code_snippet = ?, reference_link = ?, is_resolved = ?, is_public = ?, project_id = ?
+      `UPDATE records SET title = ?, record_type = ?, error_message = ?, cause = ?, solution = ?, code_snippet = ?, reference_link = ?, is_resolved = ?, is_public = ?, project_id = ?, updated_at = CURRENT_TIMESTAMP
         WHERE record_id = ? AND user_id = ?`,
       [
         body.title,
@@ -414,6 +414,9 @@ export async function deleteRecord(userId, recordId) {
 // "또 만났다" 한 번 기록. 기록 자체는 안 바꾸고 encounters 테이블에 행 하나를 추가할 뿐이다 —
 // 그래서 "몇 번 만났는지"는 저장해 둔 숫자가 아니라 매번 COUNT(*) 로 센다 (listRecords, getRecord 참고).
 export async function addEncounter(userId, recordId, memo) {
+  // memo 컬럼은 VARCHAR(255) 라서, DB 에러가 나기 전에 안내 메시지로 막는다
+  if (memo && memo.length > 255)
+    throw httpError(400, "메모는 255자까지 입력할 수 있습니다.");
   // 본인 기록인지 확인한다 — 존재/권한 검증 용도.
   // getRecord 는 이제 남의 전체공개 기록도 통과시키기 때문에 여기서는 쓰지 않고,
   // record_id + user_id 를 같이 조건으로 건 쿼리로 "내 기록"인 경우만 통과시킨다.

@@ -12,3 +12,15 @@ export async function login(req, res) {
   const data = await authService.login(req.body);
   res.json({ message: '로그인 성공', data });
 }
+
+// GET /api/auth/me — 내 계정 정보 (이메일, 닉네임, 가입일)
+export async function me(req, res) {
+  const data = await authService.getMe(req.userId);
+  res.json({ message: 'ok', data });
+}
+
+// DELETE /api/auth/me 의 body: { password } — 회원 탈퇴
+export async function removeMe(req, res) {
+  await authService.deleteAccount(req.userId, req.body?.password);
+  res.json({ message: '회원 탈퇴', data: null });
+}
