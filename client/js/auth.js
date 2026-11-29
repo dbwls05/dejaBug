@@ -11,11 +11,6 @@ export function getNickname() {
   return localStorage.getItem('nickname')
 }
 
-// token 이 있으면 true. 조건문에서 getToken() 대신 의미를 더 분명히 쓰고 싶을 때 사용
-export function isLoggedIn() {
-  return !!getToken()
-}
-
 // 로그인/회원가입 성공 응답(data = { token, nickname })을 받아서 저장한다.
 // 이후의 모든 API 요청은 request() 가 이 토큰을 자동으로 읽어서 같이 보낸다.
 export function saveLogin(data) {
