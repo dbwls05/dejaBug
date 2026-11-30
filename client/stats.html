@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <title>DejaBug - 통계</title>
+  </head>
+  <body>
+    <div id="navbar"></div>
+
+    <p id="loading-text" class="db-page-subtitle" style="padding: 24px;">불러오는 중...</p>
+    <p id="error-text" class="db-error-text" style="padding: 24px;" hidden></p>
+
+    <div id="stats-content" class="db-container" style="display: flex; flex-direction: column; gap: 40px;" hidden>
+      <h1 class="db-page-title">통계</h1>
+
+      <div class="db-grid">
+        <div class="db-card">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600;">태그별 기록 수</h2>
+          <div id="tag-bars" style="display: flex; flex-direction: column; gap: 12px;"></div>
+          <!-- 태그가 5개보다 많을 때만 보이는 버튼. 누를 때마다 "나머지 펼치기 ↔ 접기" 를 오간다 (stats.js 참고) -->
+          <button type="button" id="tag-more-btn" class="db-btn db-btn-outline db-btn-sm" style="align-self: flex-start;" aria-expanded="false" hidden></button>
+        </div>
+
+        <div class="db-card">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600;">월별 기록 수</h2>
+          <div id="month-bars" style="display: flex; align-items: flex-end; gap: 14px; height: 140px; padding-top: 10px;"></div>
+        </div>
+      </div>
+
+      <div class="db-card" style="max-width: 560px;">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 600;">자주 다시 만난 에러 TOP 5</h2>
+        <ol id="top-encountered" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px;"></ol>
+      </div>
+    </div>
+
+    <script type="module" src="js/stats.js"></script>
+  </body>
+</html>

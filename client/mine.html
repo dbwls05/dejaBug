@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <title>DejaBug - 내 기록</title>
+  </head>
+  <body>
+    <div id="navbar"></div>
+
+    <div class="db-container" style="display: flex; flex-direction: column; gap: 28px;">
+      <div>
+        <h1 class="db-page-title">내 기록</h1>
+        <p class="db-page-subtitle">내가 작성한 기록만 모아 봅니다. 나만보기 기록도 여기서 확인할 수 있어요.</p>
+      </div>
+
+      <!-- 지금 목록 기준 개수 요약 (전체 / 해결·미해결 / 전체공개·나만보기). js/record-mine.js 의 renderRecords() 가 채운다 -->
+      <p id="summary-text" class="db-page-subtitle" style="font-family: var(--font-mono);"></p>
+
+      <form id="search-form" class="db-search-row">
+        <div class="db-search-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="var(--muted-soft)" stroke-width="2" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" stroke="var(--muted-soft)" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <input id="q-input" placeholder="제목, 에러 메시지, 원인, 해결 방법, 프로젝트, 태그, 기술 스택 검색" />
+        </div>
+        <div class="db-tag-pill">
+          <input id="tech-input" placeholder="기술 스택" />
+        </div>
+        <div class="db-tag-pill">
+          <input id="tag-input" placeholder="태그" />
+        </div>
+        <select id="project-select" class="db-input" style="width: auto; flex: none; border-radius: var(--radius-full);">
+          <option value="">전체 프로젝트</option>
+          <option value="none">미분류</option>
+        </select>
+        <select id="type-select" class="db-input" style="width: auto; flex: none; border-radius: var(--radius-full);">
+          <option value="">전체 유형</option>
+          <option value="error">🐞 에러</option>
+          <option value="note">📝 명령어 · 팁</option>
+        </select>
+        <select id="resolved-select" class="db-input" style="width: auto; flex: none; border-radius: var(--radius-full);">
+          <option value="">전체</option>
+          <option value="true">해결됨</option>
+          <option value="false">미해결</option>
+        </select>
+        <!-- 홈에는 없는, 내 기록 화면 전용 필터: 공개 범위별로 모아 보기 (서버에 visibility=public|private 로 전달) -->
+        <select id="visibility-select" class="db-input" style="width: auto; flex: none; border-radius: var(--radius-full);">
+          <option value="">전체 공개 범위</option>
+          <option value="public">🌐 전체공개</option>
+          <option value="private">🔒 나만보기</option>
+        </select>
+        <button type="submit" class="db-btn db-btn-pill" style="background: var(--primary); color: var(--on-primary);">검색</button>
+      </form>
+
+      <!-- 프로젝트 필터에서 프로젝트를 하나 고르면 생성일과 삭제 버튼이 나온다 -->
+      <div id="project-info" class="db-meta-row" hidden>
+        <span id="project-info-text"></span>
+        <button type="button" id="project-delete-btn" class="db-btn db-btn-danger db-btn-sm">프로젝트 삭제</button>
+      </div>
+
+      <p id="error-text" class="db-error-text" hidden></p>
+
+      <div id="records-grid" class="db-grid"></div>
+
+      <p id="empty-text" class="db-page-subtitle" hidden>
+        기록이 없습니다. <a href="records/new.html">새 기록</a>을 작성해보세요.
+      </p>
+
+      <!-- 계정 정보와 회원 탈퇴. js/record-mine.js 가 처리한다 -->
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <div style="height: 1px; background: var(--hairline-soft);"></div>
+        <p id="account-info" class="db-page-subtitle"></p>
+        <form id="withdraw-form" style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <input id="withdraw-password" type="password" class="db-input" style="width: auto;" placeholder="탈퇴 확인용 비밀번호" autocomplete="current-password" required />
+          <button type="submit" class="db-btn db-btn-danger db-btn-sm">회원 탈퇴</button>
+        </form>
+        <p id="withdraw-error" class="db-error-text" hidden></p>
+      </div>
+    </div>
+
+    <script type="module" src="js/record-mine.js"></script>
+  </body>
+</html>

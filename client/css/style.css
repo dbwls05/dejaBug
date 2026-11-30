@@ -1,0 +1,655 @@
+/* DejaBug 디자인 토큰 (다크 코드 에디터 테마 + 네온 신택스 하이라이트 포인트) */
+:root {
+  --primary: #bd93f9;
+  --primary-active: #cfa9ff;
+  --primary-disabled: #3a3350;
+
+  --canvas: #1e1e2e;
+  --surface-soft: #252537;
+  --surface-strong: #2f2f45;
+
+  --hairline: rgba(255, 255, 255, 0.1);
+  --hairline-soft: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(255, 255, 255, 0.24);
+
+  --ink: #f1f3fb;
+  --body-text: #cfd3ec;
+  --muted: #9a9cc0;
+  --muted-soft: #6f7299;
+  --on-primary: #1e1e2e;
+
+  --success: #50fa7b;
+  --warning: #f1cf6b;
+  --error-text: #ff6b81;
+  --error-text-hover: #ff8fa3;
+  --scrim: #00000080;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-full: 9999px;
+
+  --shadow-float:
+    0 0 0 1px rgba(189, 147, 249, 0.14), 0 10px 28px rgba(0, 0, 0, 0.55);
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-base: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-section: 64px;
+
+  --font-sans:
+    "Pretendard Variable", Pretendard, -apple-system, system-ui, Roboto,
+    "Helvetica Neue", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono:
+    "SFMono-Regular", Consolas, "JetBrains Mono", "Fira Code", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--canvas);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--canvas);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--primary-active);
+  text-decoration: underline;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+/* display:flex 를 쓰는 요소에도 hidden 속성이 항상 먹히도록 강제한다 */
+[hidden] {
+  display: none !important;
+}
+
+/* 레이아웃 */
+.db-navbar {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--hairline);
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.db-navbar-left {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.db-navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+  color: var(--body-text);
+}
+.db-brand {
+  display: inline-flex;
+  align-items: center;
+}
+.db-brand-logo {
+  height: 40px;
+  width: auto;
+  display: block;
+}
+.db-nav-link {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.db-nav-link:hover {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.db-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 40px 24px 96px;
+}
+.db-container-narrow {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 40px 24px 96px;
+}
+
+.db-page-title {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 700;
+}
+.db-page-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* 버튼 */
+.db-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-sm);
+  border: none;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.db-btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.db-btn-primary:hover {
+  background: var(--primary-active);
+  color: var(--on-primary);
+}
+.db-btn-outline {
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+}
+.db-btn-outline:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+.db-btn-danger {
+  background: var(--canvas);
+  color: var(--error-text);
+  border: 1px solid var(--hairline);
+}
+.db-btn-danger:hover {
+  color: var(--error-text-hover);
+  border-color: var(--border-strong);
+}
+.db-btn-pill {
+  border-radius: var(--radius-full);
+}
+.db-btn-sm {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+/* 입력 */
+.db-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.db-label {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--body-text);
+}
+.db-input,
+.db-textarea {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline);
+  padding: 0 14px;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--surface-soft);
+  width: 100%;
+}
+.db-input {
+  height: 46px;
+}
+.db-textarea {
+  padding: 12px 14px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.db-input::placeholder,
+.db-textarea::placeholder {
+  color: var(--muted-soft);
+}
+.db-input:focus,
+.db-textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(189, 147, 249, 0.25);
+}
+.db-mono {
+  font-family: var(--font-mono);
+  background: var(--surface-strong);
+}
+/* ON/OFF 토글 스위치 (새 기록/수정 화면의 "해결 여부").
+   구조: label.db-toggle-row > span.db-toggle > [input 체크박스, span.db-toggle-track > span.db-toggle-thumb]
+   - 실제 값은 평범한 체크박스(input)가 들고 있다. 그래야 키보드(Space), 스크린 리더, .checked 읽기가 그대로 된다.
+   - 체크박스는 opacity: 0 으로 투명하게 만들어 토글 전체 위에 덮어 두고(클릭은 받음),
+     눈에 보이는 모양은 track(긴 알약 모양 배경)과 thumb(동그란 손잡이)이 그린다.
+   - 체크 상태에 따른 모양 변화는 "input:checked ~ .db-toggle-track" 선택자로 처리한다.
+     ~ 는 "같은 부모 안에서 뒤에 오는 형제"를 뜻하므로, 체크박스 바로 뒤의 track 을 고를 수 있다. */
+.db-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--body-text);
+  width: fit-content;
+  cursor: pointer;
+}
+.db-toggle {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 26px;
+  flex-shrink: 0;
+}
+.db-toggle input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.db-toggle-track {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-strong);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.db-toggle-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition:
+    transform 0.15s,
+    background 0.15s;
+}
+/* ON(체크됨): 배경을 옅은 초록으로, 테두리를 초록으로 — "해결됨" 상태 배지와 같은 색(--success) */
+.db-toggle input:checked ~ .db-toggle-track {
+  background: rgba(80, 250, 123, 0.18);
+  border-color: var(--success);
+}
+/* ON 일 때 손잡이를 오른쪽 끝으로 민다. 이동 거리 20px = 토글 너비(46) - 손잡이(18) - 양쪽 여백(3 + 3) - 테두리(2) */
+.db-toggle input:checked ~ .db-toggle-track .db-toggle-thumb {
+  transform: translateX(20px);
+  background: var(--success);
+}
+/* 키보드(Tab)로 토글에 왔을 때만 포커스 테두리를 보여준다 (마우스 클릭 때는 안 보임 — :focus-visible 의 동작) */
+.db-toggle input:focus-visible ~ .db-toggle-track {
+  box-shadow: 0 0 0 3px rgba(189, 147, 249, 0.25);
+}
+/* 토글 옆 "OFF · 해결되지 않음" 글자. OFF 는 노란색(미해결 배지와 같은 색), JS 가 on 클래스를 붙이면 초록색 */
+.db-toggle-state {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--warning);
+}
+.db-toggle-state.on {
+  color: var(--success);
+}
+
+/* 카드 / 뱃지 */
+.db-card {
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--hairline);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  background: var(--canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.db-card:hover {
+  background: var(--surface-soft);
+  border-color: var(--border-strong);
+}
+.db-card-resolved {
+  border-left-color: var(--success);
+}
+.db-card-open {
+  border-left-color: var(--warning);
+}
+.db-card-note {
+  border-left-color: var(--muted);
+}
+.db-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 720px) {
+  .db-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.db-tag {
+  background: var(--surface-strong);
+  color: var(--body-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: none;
+  cursor: pointer;
+}
+/* 기술 스택 칩은 태그와 구분되도록 보라색 포인트를 준다 */
+.db-tag-tech {
+  background: var(--primary-disabled);
+  color: var(--primary-active);
+}
+.db-tag-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.db-count-badge {
+  background: var(--primary-disabled);
+  color: var(--primary-active);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  display: inline-block;
+  align-self: flex-start;
+}
+.db-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.db-status-resolved {
+  color: var(--success);
+}
+.db-status-open {
+  color: var(--warning);
+}
+
+/* 공개 범위 / 작성자 표시 (기록 카드와 상세 화면 제목 아래)
+   .db-meta-row         : 배지와 작성자 닉네임을 한 줄에 나란히 놓는 줄
+   .db-visibility       : 🔒 나만보기 배지 (기본 — 회색)
+   .db-visibility-public: 🌐 전체공개 배지 (보라색 — 기술 스택 칩과 같은 색 조합으로 "남에게도 보임"을 강조)
+   .db-mine-badge       : 홈에서 남의 기록과 섞여 있을 때 내 기록에 붙는 "내 기록" 글자 */
+.db-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.db-visibility {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  background: var(--surface-strong);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.db-visibility-public {
+  background: var(--primary-disabled);
+  color: var(--primary-active);
+}
+.db-mine-badge {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--success);
+}
+
+/* 검색 바 */
+.db-search-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.db-search-pill {
+  flex: 999 1 240px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 46px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  padding: 0 16px;
+  gap: 10px;
+  background: var(--surface-soft);
+}
+.db-search-pill input {
+  border: none;
+  outline: none;
+  font-size: 14px;
+  flex: 1;
+  color: var(--ink);
+  background: transparent;
+}
+.db-tag-pill {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  padding: 0 16px;
+  background: var(--surface-soft);
+}
+.db-tag-pill input {
+  border: none;
+  outline: none;
+  font-size: 14px;
+  width: 110px;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* 배너 / 안내 */
+.db-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--surface-soft);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--body-text);
+  line-height: 1.5;
+}
+.db-error-text {
+  color: var(--error-text);
+  font-size: 14px;
+}
+
+/* 로그인 */
+.db-auth-wrap {
+  width: 100%;
+  min-height: 100vh;
+  background: var(--surface-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 64px 24px;
+}
+.db-auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--canvas);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-float);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.db-auth-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--surface-soft);
+  border-radius: var(--radius-full);
+  padding: 4px;
+}
+.db-auth-tab {
+  flex: 1;
+  border: none;
+  cursor: pointer;
+  padding: 10px 0;
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--muted);
+}
+.db-auth-tab.active {
+  background: var(--surface-strong);
+  color: var(--primary);
+}
+
+/* 통계 바 */
+.db-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.db-bar-label {
+  width: 72px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--body-text);
+  flex-shrink: 0;
+}
+.db-bar-track {
+  flex: 1;
+  height: 10px;
+  background: var(--surface-strong);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+.db-bar-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: var(--radius-full);
+}
+.db-bar-value {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+  width: 28px;
+  text-align: right;
+}
+.db-rank-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--surface-strong);
+  color: var(--body-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.db-rank-badge.first {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* 기록 상세: "다시 만난" 기록을 터미널 로그 줄처럼 보여준다 */
+#encounter-list li {
+  position: relative;
+  padding-left: 16px;
+  font-family: var(--font-mono);
+}
+#encounter-list li::before {
+  content: "›";
+  position: absolute;
+  left: 0;
+  color: var(--primary);
+}
+
+/* 원인/해결 방법(마크다운으로 렌더링된 내용)의 기본 요소 스타일 */
+.db-markdown p {
+  margin: 0 0 10px;
+}
+.db-markdown p:last-child {
+  margin-bottom: 0;
+}
+.db-markdown ul,
+.db-markdown ol {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+.db-markdown a {
+  color: var(--primary);
+}
+.db-markdown code {
+  background: var(--surface-strong);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+.db-markdown pre {
+  background: var(--surface-strong);
+  padding: 12px;
+  border-radius: var(--radius-md);
+  overflow: auto;
+}
+.db-markdown pre code {
+  background: transparent;
+  padding: 0;
+}

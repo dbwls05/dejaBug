@@ -2,12 +2,63 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+    <link rel="stylesheet" href="css/style.css" />
     <title>DejaBug</title>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div id="navbar"></div>
+
+    <div class="db-container" style="display: flex; flex-direction: column; gap: 28px;">
+      <div>
+        <h1 class="db-page-title">에러 기록</h1>
+        <p class="db-page-subtitle">내 기록과 다른 개발자들이 전체공개한 기록을 한 번에 찾아보세요.</p>
+      </div>
+
+      <div id="guest-notice" class="db-notice" hidden></div>
+
+      <form id="search-form" class="db-search-row">
+        <div class="db-search-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="var(--muted-soft)" stroke-width="2" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" stroke="var(--muted-soft)" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <input id="q-input" placeholder="제목, 에러 메시지, 원인, 해결 방법, 프로젝트, 태그, 기술 스택 검색" />
+        </div>
+        <div class="db-tag-pill">
+          <input id="tech-input" placeholder="기술 스택" />
+        </div>
+        <div class="db-tag-pill">
+          <input id="tag-input" placeholder="태그" />
+        </div>
+        <select id="project-select" class="db-input" style="width: auto; flex: none; border-radius: var(--radius-full);">
+          <option value="">전체 프로젝트</option>
+          <option value="none">미분류</option>
+        </select>
+        <select id="type-select" class="db-input" style="width: auto; flex: none; border-radius: var(--radius-full);">
+          <option value="">전체 유형</option>
+          <option value="error">🐞 에러</option>
+          <option value="note">📝 명령어 · 팁</option>
+        </select>
+        <select id="resolved-select" class="db-input" style="width: auto; flex: none; border-radius: var(--radius-full);">
+          <option value="">전체</option>
+          <option value="true">해결됨</option>
+          <option value="false">미해결</option>
+        </select>
+        <button type="submit" class="db-btn db-btn-pill" style="background: var(--primary); color: var(--on-primary);">검색</button>
+      </form>
+
+      <p id="error-text" class="db-error-text" hidden></p>
+
+      <div id="records-grid" class="db-grid"></div>
+
+      <p id="empty-text" class="db-page-subtitle" hidden>
+        기록이 없습니다. <a href="records/new.html">새 기록</a>을 작성해보세요.
+      </p>
+    </div>
+
+    <script type="module" src="js/home.js"></script>
   </body>
 </html>
